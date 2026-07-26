@@ -1,0 +1,125 @@
+<%- include('../partials/auth-header') %>
+
+<!-- Page tabs -->
+      <div class="auth-tabs">
+        <div class="auth-tab active">Create Account</div>
+        <div class="auth-tab" onclick="window.location='/login'">Sign In</div>
+      </div>
+
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-subtitle">Start protecting your legacy in minutes. Secure, private, and guided every step.</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" placeholder="Chidi" id="reg-fname">
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" placeholder="Okafor" id="reg-lname">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="chidi@email.com" id="reg-email">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" placeholder="+234 800 000 0000" id="reg-phone">
+        <p class="input-hint">For OTP verification — we'll never spam you</p>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <input type="password" placeholder="Min. 8 chars with number & symbol" id="reg-pass">
+          <span class="input-icon" onclick="togglePwd('reg-pass')">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+        </div>
+      </div>
+      <div class="form-check">
+        <input type="checkbox" id="consent">
+        <label for="consent">I agree to the <a href="#">Terms of Service</a>, <a href="#">Privacy Policy</a>, and consent to data processing under the NDPA</label>
+      </div>
+      <div class="form-security-note">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Your information is encrypted and confidential. We never share your data.</span>
+      </div>
+      <button class="btn-submit" onclick="handleRegister()">Create Account & Verify →</button>
+
+      <% if (process.env.GOOGLE_CLIENT_ID) { %>
+      <div style="display:flex;align-items:center;gap:12px;margin:18px 0 14px;">
+        <div style="flex:1;height:1px;background:var(--border,#e5e2d9);"></div>
+        <span style="font-size:12px;color:#8a9490;">or</span>
+        <div style="flex:1;height:1px;background:var(--border,#e5e2d9);"></div>
+      </div>
+      <div id="google-signin-btn" style="display:flex;justify-content:center;"></div>
+      <% } %>
+
+      <div class="auth-divider"><span>Already have an account?</span></div>
+      <p class="auth-switch"><a href="/login">Sign in to your portal</a></p>
+<%- include('../partials/auth-footer') %>
+<script>
+function togglePwd(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+async function handleRegister() {
+  const fname   = document.getElementById('reg-fname').value.trim();
+  const lname   = document.getElementById('reg-lname').value.trim();
+  const email   = document.getElementById('reg-email').value.trim();
+  const phone   = document.getElementById('reg-phone').value.trim();
+  const pass    = document.getElementById('reg-pass').value;
+  const consent = document.getElementById('consent').checked;
+
+  // Client-side validation
+  if (!fname || !lname || !email || !phone || !pass) { showToast('Please fill in all fields'); return; }
+  if (!_validEmail(email)) { showToast('Please enter a valid email address'); return; }
+  if (!_validPhone(phone)) { showToast('Please enter a valid phone number (include country code)'); return; }
+  if (!consent) { showToast('Please accept the Terms & Privacy Policy'); return; }
+  if (pass.length < 8) { showToast('Password must be at least 8 characters'); return; }
+
+  const btn = document.querySelector('.btn-submit');
+  GCG.btnLoading(btn, true);
+
+  try {
+    const res = await GCG.AuthAPI.register({ firstName: fname, lastName: lname, email, phone, password: pass, ndpaConsent: 'true' });
+    sessionStorage.setItem('gcg_otp_userId',  res.data.userId);
+    sessionStorage.setItem('gcg_otp_purpose', 'verify');
+    sessionStorage.setItem('gcg_otp_hint',    phone);
+    showToast('Account created! Sending verification code…');
+    setTimeout(() => window.location.href = '/otp?purpose=verify', 1200);
+  } catch (err) {
+    showToast(err.message || 'Registration failed. Please try again.');
+    GCG.btnLoading(btn, false);
+  }
+}
+
+// ── Google Sign-Up ──
+window.GOOGLE_CLIENT_ID = '<%= process.env.GOOGLE_CLIENT_ID || "" %>';
+async function handleGoogleCredential(response) {
+  try {
+    const res = await GCG.AuthAPI.google(response.credential);
+    const u = res.data.user;
+    localStorage.setItem('gcg_user', JSON.stringify(u));
+    showToast(res.message || 'Account created with Google');
+    setTimeout(() => { window.location.href = '/dashboard'; }, 700);
+  } catch (err) {
+    showToast(err.message || 'Google sign-up failed');
+  }
+}
+if (window.GOOGLE_CLIENT_ID) {
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.async = true; s.defer = true;
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: window.GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+    google.accounts.id.renderButton(document.getElementById('google-signin-btn'),
+      { theme: 'outline', size: 'large', width: 320, text: 'signup_with' });
+  };
+  document.head.appendChild(s);
+}
+</script>
+</body>
+</html>

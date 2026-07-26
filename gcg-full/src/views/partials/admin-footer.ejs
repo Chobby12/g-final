@@ -1,0 +1,65 @@
+    </main>
+  </div><!-- /.admin-main-wrap -->
+</div><!-- /.admin-layout -->
+
+<div class="admin-toast" id="admin-toast">
+  <span id="admin-toast-msg"></span>
+</div>
+
+<script>
+// ── Admin auth guard ──
+(function() {
+  const user = GCG.session.user;
+  if (!user || !['admin','super_admin'].includes(user.role)) {
+    window.location.href = '/login';
+    return;
+  }
+  // Fill topbar
+  document.getElementById('admin-name').textContent = `${user.firstName} ${user.lastName || ''}`.trim();
+  document.getElementById('admin-user-role').textContent = user.role === 'super_admin' ? 'Super Admin' : 'Admin';
+  document.getElementById('admin-avatar').textContent = (user.firstName || 'A')[0].toUpperCase();
+  document.getElementById('admin-role-label').textContent = user.role === 'super_admin' ? 'Super Admin — Level 3' : 'Admin Access — Level 2';
+})();
+
+// ── Live clock ──
+(function() {
+  const el = document.getElementById('admin-clock');
+  const tick = () => {
+    const n = new Date();
+    el.textContent = [n.getHours(), n.getMinutes(), n.getSeconds()]
+      .map(x => String(x).padStart(2,'0')).join(':');
+  };
+  tick();
+  setInterval(tick, 1000);
+})();
+
+// ── Toast ──
+let _toastTimer;
+function showToast(msg, type) {
+  const t = document.getElementById('admin-toast');
+  document.getElementById('admin-toast-msg').textContent = msg;
+  t.className = 'admin-toast show' + (type === 'red' || type === 'error' ? ' error' : '');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+}
+
+// ── Load sidebar badges from API ──
+async function loadAdminBadges() {
+  try {
+    const [prodPending, propPending, kycPending, ordersData] = await Promise.allSettled([
+      GCG._fetch('/products/admin/pending'),
+      GCG._fetch('/properties/admin/pending'),
+      GCG._fetch('/clients?kycStatus=pending&limit=1'),
+      GCG._fetch('/orders/stats'),
+    ]);
+    const set = (id, val) => { const el = document.getElementById(id); if (el && val > 0) el.textContent = val; else if (el) el.style.display = 'none'; };
+    const shopPending = ((prodPending.value?.data?.total || 0) + (propPending.value?.data?.total || 0));
+    set('badge-shop', shopPending);
+    set('badge-kyc', kycPending.value?.data?.total || 0);
+    set('badge-workflow', ordersData.value?.data?.byStatus?.pending || 0);
+  } catch (e) {}
+}
+loadAdminBadges();
+</script>
+</body>
+</html>

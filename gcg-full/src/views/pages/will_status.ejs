@@ -1,0 +1,434 @@
+<%- include('../partials/portal-header') %>
+
+<div class="portal-topbar">
+      <div class="topbar-breadcrumb">
+        <span>Portal</span>
+        <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        <strong>Will Status</strong>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-notif" onclick="toggleNotifPanel()"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="notif-dot"></div></div>
+      </div>
+    </div>
+
+    <div class="portal-content">
+      <div class="will-header">
+        <h1>Will & Trust Status</h1>
+        <p>Track the progress of your estate documents from draft to execution</p>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 320px; gap:24px;">
+        <div>
+          <div class="dash-card" style="margin-bottom:20px;">
+            <div class="dash-card-header" style="margin-bottom:28px;">
+              <span class="dash-card-title">Document Timeline</span>
+              <span style="font-size:12px; background:#fef9e7; color:#8a6a1a; padding:4px 12px; border-radius:20px; font-weight:500;">In Progress</span>
+            </div>
+            <div class="will-timeline">
+              <div class="will-stage">
+                <div class="will-stage-dot done"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg></div>
+                <div class="will-stage-content">
+                  <h4>Account Created & Verified</h4>
+                  <p>Your account was created and identity verified via OTP.</p>
+                  <div class="will-stage-meta">
+                    <span class="will-stage-date">Today, 10:43 AM</span>
+                    <span class="will-stage-badge badge-done">Completed</span>
+                  </div>
+                </div>
+              </div>
+              <div class="will-stage">
+                <div class="will-stage-dot active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/></svg></div>
+                <div class="will-stage-content active-stage">
+                  <h4>Onboarding Questionnaire</h4>
+                  <p>Complete your personal details, asset declaration, beneficiary information and executor selection.</p>
+                  <div class="will-stage-meta">
+                    <span class="will-stage-date">Action required</span>
+                    <span class="will-stage-badge badge-active">In Progress</span>
+                    <a href="/onboarding"><button style="padding:5px 14px; background:var(--forest); color:var(--cream); border:none; border-radius:6px; font-size:12px; cursor:pointer; margin-left:auto; font-family:'DM Sans',sans-serif;">Continue →</button></a>
+                  </div>
+                </div>
+              </div>
+              <div class="will-stage">
+                <div class="will-stage-dot pending"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/></svg></div>
+                <div class="will-stage-content">
+                  <h4>Document Upload</h4>
+                  <p>Upload required identity, property, and supporting documents to your secure vault.</p>
+                  <div class="will-stage-meta">
+                    <span class="will-stage-date">Pending questionnaire</span>
+                    <span class="will-stage-badge badge-pending">Waiting</span>
+                  </div>
+                </div>
+              </div>
+              <div class="will-stage">
+                <div class="will-stage-dot pending"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/></svg></div>
+                <div class="will-stage-content">
+                  <h4>Legal Review & Draft Preparation</h4>
+                  <p>Our qualified advisors review your submission and prepare your will document (3–5 business days).</p>
+                  <div class="will-stage-meta">
+                    <span class="will-stage-date">Estimated: 3–5 days after submission</span>
+                    <span class="will-stage-badge badge-pending">Waiting</span>
+                  </div>
+                </div>
+              </div>
+              <div class="will-stage">
+                <div class="will-stage-dot pending"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/></svg></div>
+                <div class="will-stage-content">
+                  <h4>Client Review & E-Signature</h4>
+                  <p>Review your draft will and sign electronically with a legally compliant audit trail.</p>
+                  <div class="will-stage-meta">
+                    <span class="will-stage-date">After draft approval</span>
+                    <span class="will-stage-badge badge-pending">Waiting</span>
+                  </div>
+                </div>
+              </div>
+              <div class="will-stage" style="margin-bottom:0;">
+                <div class="will-stage-dot pending"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg></div>
+                <div class="will-stage-content">
+                  <h4>Will Executed & Secured</h4>
+                  <p>Your will is formally executed, witnessed, and stored in your encrypted vault.</p>
+                  <div class="will-stage-meta">
+                    <span class="will-stage-date">Final step</span>
+                    <span class="will-stage-badge badge-pending">Waiting</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIDEBAR CARDS -->
+        <div>
+          <div class="dash-card" style="margin-bottom:16px;">
+            <div class="dash-card-header"><span class="dash-card-title">Document Summary</span></div>
+            <div style="display:flex; flex-direction:column; gap:0;">
+              <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><span style="font-size:13.5px; color:var(--mid);">Will Type</span><strong data-will-type style="font-size:13.5px; color:var(--forest);">Simple Will</strong></div>
+              <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><span style="font-size:13.5px; color:var(--mid);">Status</span><span style="font-size:12px; background:#fef9e7; color:#8a6a1a; padding:3px 10px; border-radius:20px; font-weight:500;">In Progress</span></div>
+              <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><span style="font-size:13.5px; color:var(--mid);">Executor</span><strong style="font-size:13.5px; color:var(--forest);">Not Set</strong></div>
+              <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><span style="font-size:13.5px; color:var(--mid);">Beneficiaries</span><strong style="font-size:13.5px; color:var(--forest);">3 Added</strong></div>
+              <div style="display:flex; justify-content:space-between; padding:12px 0;"><span style="font-size:13.5px; color:var(--mid);">Documents</span><strong style="font-size:13.5px; color:var(--forest);">0 / 4 Uploaded</strong></div>
+            </div>
+          </div>
+
+          <div class="dash-card" style="margin-bottom:16px;">
+            <div class="dash-card-header"><span class="dash-card-title">Next Action</span></div>
+            <div style="padding:16px; background:#f5f8f5; border:1px solid rgba(74,124,84,0.15); border-radius:10px; margin-bottom:16px;">
+              <p style="font-size:13px; color:var(--forest); font-weight:500; margin-bottom:4px;">Complete Onboarding</p>
+              <p style="font-size:12.5px; color:var(--mid); line-height:1.5;">Fill in your personal info, assets, and beneficiaries to unlock the will drafting process.</p>
+            </div>
+            <a href="/onboarding"><button style="width:100%; padding:11px; background:var(--forest); color:var(--cream); border:none; border-radius:8px; font-size:13.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer;" onmouseover="this.style.background='var(--moss)'" onmouseout="this.style.background='var(--forest)'">Continue Wizard →</button></a>
+          </div>
+
+          <div class="dash-card">
+            <div class="dash-card-header"><span class="dash-card-title">Need Help?</span></div>
+            <p style="font-size:13px; color:var(--mid); line-height:1.6; margin-bottom:16px;">Have questions about your will or the process? Our team is here to help.</p>
+            <button onclick="window.location.href='/dashboard#schedule-call'" style="width:100%; padding:11px; background:var(--forest); color:var(--cream); border:none; border-radius:8px; font-size:13.5px; font-weight:500; font-family:'DM Sans',sans-serif; cursor:pointer;" onmouseover="this.style.background='var(--moss)'" onmouseout="this.style.background='var(--forest)'">Chat with an Advisor</button>
+          </div>
+        </div>
+      </div>
+    </div>
+<%- include('../partials/portal-footer') %>
+<script>
+// Maps each HTML stage index (0–5) to the will statuses that mean it is "done"
+// Stage 0: Account verified — always done if we have a session
+// Stage 1: Onboarding questionnaire — done once will exists (any status)
+// Stage 2: Document upload — done once will is submitted or beyond
+// Stage 3: Legal review — done once will is approved or beyond
+// Stage 4: Client review & signature — done once will is awaiting_signature or beyond
+// Stage 5: Executed — done when status = 'executed'
+// ── Evidence-driven stage completion ──
+// Six stages on this page:
+//   0 Account Created  1 Questionnaire  2 Document Upload
+//   3 Legal Review & Draft  4 Client Review & E-Sign  5 Executed & Secured
+// Each stage completes on real evidence (documents uploaded, draft versions,
+// signature) — not just the will status — so progress reflects what actually happened.
+function computeStageState(will, docsCount) {
+  const s = will.status;
+  const done = [
+    true,                                                            // 0: account exists
+    s !== 'draft' || !!will.declarationSignedAt,                     // 1: questionnaire submitted
+    docsCount > 0,                                                   // 2: documents uploaded
+    (will.versions && will.versions.length > 0) ||
+      ['approved','awaiting_signature','executed'].includes(s),      // 3: draft prepared / approved
+    s === 'executed',                                                // 4: client signed
+    s === 'executed',                                                // 5: executed & secured
+  ];
+  let active = done.findIndex(d => !d);                              // first incomplete stage
+  if (active === -1) active = -1;                                    // everything done
+  return { done, active };
+}
+
+const STATUS_LABELS = {
+  draft: 'Draft', submitted: 'Submitted', review: 'Under Review',
+  approved: 'Approved', awaiting_signature: 'Awaiting Signature', executed: 'Executed'
+};
+
+async function loadWillStatus(attempt = 1) {
+  try {
+    const res = await GCG.WillAPI.getMyWills();
+    if (res && res.success === false) throw new Error(res.message || 'Could not load your will');
+    const will = res.data?.wills?.[0];
+    if (!will) {
+      // No will yet — show a helpful prompt instead of broken static UI
+      const content = document.querySelector('.portal-content');
+      if (content) content.innerHTML = `
+        <div style="max-width:560px;margin:60px auto;text-align:center;padding:0 20px;">
+          <div style="width:72px;height:72px;border-radius:50%;background:rgba(26,46,30,0.07);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--forest)" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+          </div>
+          <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:400;color:var(--forest);margin-bottom:12px;">No will in progress yet</h2>
+          <p style="font-size:14.5px;color:var(--mid);line-height:1.7;margin-bottom:32px;">Complete your onboarding questionnaire to begin drafting your will. It takes about 15 minutes and our advisors guide you through every step.</p>
+          <a href="/onboarding" style="display:inline-flex;align-items:center;gap:8px;padding:13px 28px;background:var(--forest);color:var(--cream);border-radius:9px;text-decoration:none;font-size:14.5px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='var(--moss)'" onmouseout="this.style.background='var(--forest)'">
+            Start Onboarding Wizard →
+          </a>
+        </div>`;
+      return;
+    }
+
+    // Count the client's uploaded documents (evidence for stage 2)
+    let docsCount = 0;
+    try {
+      const dRes = await GCG.DocumentAPI.list();
+      docsCount = (dRes.data?.documents || []).length;
+    } catch(e) { /* stage 2 will rely on status only */ }
+
+    const { done: stageDone, active: activeStage } = computeStageState(will, docsCount);
+
+    // Update header badge
+    const headerBadge = document.querySelector('.dash-card-header span:last-child');
+    if (headerBadge) headerBadge.textContent = STATUS_LABELS[will.status] || will.status;
+
+    const stages = document.querySelectorAll('.will-stage');
+    stages.forEach((stage, i) => {
+      const dot     = stage.querySelector('.will-stage-dot');
+      const content = stage.querySelector('.will-stage-content');
+      const badge   = stage.querySelector('.will-stage-badge');
+      const dateEl  = stage.querySelector('.will-stage-date');
+      if (!dot) return;
+
+      dot.classList.remove('done', 'active', 'pending');
+      if (content) content.classList.remove('active-stage');
+
+      const isDone   = !!stageDone[i];
+      const isActive = i === activeStage;
+
+      if (isDone && !isActive) {
+        dot.classList.add('done');
+        dot.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>';
+        if (badge) { badge.className = 'will-stage-badge badge-done'; badge.textContent = 'Completed'; }
+        // Show date from statusHistory for stages 1+ (skip stage 0 which is account creation)
+        if (i > 0 && dateEl) {
+          const stageStatusHints = [null, ['submitted'], null, ['approved','review'], ['executed'], ['executed']];
+          const hints = stageStatusHints[i];
+          const entry = hints && will.statusHistory?.slice().reverse().find(h => hints.includes(h.status));
+          const d = entry ? new Date(entry.at) : null;
+          if (d && !isNaN(d)) dateEl.textContent = d.toLocaleDateString('en-NG', { day:'numeric', month:'short', year:'numeric' });
+          else dateEl.textContent = 'Completed';
+        }
+      } else if (isActive) {
+        dot.classList.add('active');
+        dot.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/></svg>';
+        if (content) content.classList.add('active-stage');
+        if (badge) { badge.className = 'will-stage-badge badge-active'; badge.textContent = 'In Progress'; }
+        const STAGE_HINTS = [
+          '',                                                       // 0 account
+          'Complete the questionnaire in the wizard',               // 1
+          'Upload your supporting documents in the vault',          // 2
+          'Your legal team is drafting — typically 3–5 business days', // 3
+          'Your draft is ready — review it below and sign',         // 4
+          'Signs automatically once you complete the step above',   // 5
+        ];
+        if (dateEl) dateEl.textContent = STAGE_HINTS[i] || 'Action required';
+      } else {
+        dot.classList.add('pending');
+        dot.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/></svg>';
+        if (badge) { badge.className = 'will-stage-badge badge-pending'; badge.textContent = 'Waiting'; }
+        if (dateEl) dateEl.textContent = 'Awaiting previous step';
+      }
+    });
+
+    // Update info panel
+    const willTypeEl = document.querySelector('[data-will-type]');
+    if (willTypeEl) willTypeEl.textContent = will.willType?.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) || 'Simple Will';
+
+    // ── Review & Sign / Executed panels ──
+    renderSignPanel(will);
+
+  } catch(e) {
+    console.warn('Will status load error (attempt ' + attempt + '):', e.message);
+    // Transient failures (token refresh races, brief network drops) — retry once
+    if (attempt === 1) {
+      setTimeout(() => loadWillStatus(2), 900);
+      return;
+    }
+    // Persistent failure — tell the user clearly instead of leaving a silent static page
+    const banner = document.getElementById('will-load-error') || (() => {
+      const b = document.createElement('div');
+      b.id = 'will-load-error';
+      b.style.cssText = 'max-width:920px;margin:16px auto;background:#fdf0ef;border:1.5px solid #e5a5a0;border-radius:12px;padding:16px 20px;font-size:13.5px;color:#8a2e28;display:flex;align-items:center;gap:14px;flex-wrap:wrap;';
+      const content = document.querySelector('.portal-content');
+      if (content) content.insertBefore(b, content.firstChild);
+      return b;
+    })();
+    banner.innerHTML = `
+      <span style="flex:1;">Could not load your will status — ${e.message || 'network error'}. The stages below may not reflect your latest progress.</span>
+      <button onclick="this.parentNode.remove(); loadWillStatus();" style="padding:8px 18px;background:#8a2e28;color:#fff;border:none;border-radius:8px;font-size:12.5px;cursor:pointer;">Try Again</button>`;
+  }
+}
+
+// ── Review & Sign panel ──
+let _currentWill = null;
+function renderSignPanel(will) {
+  _currentWill = will;
+  let panel = document.getElementById('will-sign-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'will-sign-panel';
+    panel.style.cssText = 'max-width:920px;margin:24px auto 0;';
+    const timeline = document.querySelector('.will-timeline');
+    (timeline ? timeline.parentNode : document.querySelector('.portal-content')).appendChild(panel);
+  }
+
+  const fmtN = (n) => '\u20a6' + (n || 0).toLocaleString('en-NG');
+  const assets = will.assets || [];
+  const benefs = (will.beneficiaries || []).filter(b => !b.isContingent);
+  const contingent = (will.beneficiaries || []).filter(b => b.isContingent);
+  const exec = will.executor || {};
+  const esc = (s) => String(s || '').replace(/[<>&"]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[ch]));
+
+  const needsDetails = !assets.length && !benefs.length;
+  const warnHTML = needsDetails ? `
+    <div style="background:#fdf6e7;border:1.5px solid #e5c980;border-radius:12px;padding:16px 20px;margin-bottom:16px;font-size:13.5px;color:#7a5a1e;">
+      ⚠️ Your will has no assets or beneficiaries recorded yet. Your earlier answers may have been entered before saving was enabled.
+      <a href="/onboarding" style="color:#7a5a1e;font-weight:600;">Reopen the wizard</a>, use Back to reach <strong>Step 3 (Assets)</strong> and <strong>Step 4 (Beneficiaries)</strong>, re-enter them, and click Continue — they will save this time.
+    </div>` : '';
+
+  const summaryHTML = warnHTML + `
+    <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:26px;margin-bottom:16px;">
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:16px;">Your Will \u2014 Summary for Review</h3>
+      <div style="font-size:13px;color:var(--charcoal);line-height:1.9;">
+        <strong>Assets (${assets.length})</strong><br>
+        ${assets.length ? assets.map(a => `\u2022 ${esc(a.description)}${a.estimatedValue ? ' \u2014 ' + fmtN(a.estimatedValue) : ''}`).join('<br>') : '<span style="color:var(--light)">No assets declared</span>'}
+        <br><br><strong>Beneficiaries (${benefs.length})</strong><br>
+        ${benefs.length ? benefs.map(b => `\u2022 ${esc(b.firstName)} ${esc(b.lastName)} (${esc(b.relationship)}) \u2014 ${b.allocationPct}%`).join('<br>') : '<span style="color:var(--light)">None</span>'}
+        ${contingent.length ? '<br>Contingent: ' + contingent.map(b => esc(b.firstName) + ' ' + esc(b.lastName)).join(', ') : ''}
+        <br><br><strong>Executor</strong><br>
+        \u2022 ${exec.type === 'personal' ? `${esc(exec.firstName)} ${esc(exec.lastName)} (${esc(exec.relationship) || 'Personal'})` : 'Green Courage Global \u2014 Professional Executor'}
+      </div>
+      <a href="/onboarding" style="display:inline-block;margin-top:14px;font-size:13px;color:var(--forest);text-decoration:underline;">Edit details \u2192</a>
+    </div>
+    ${(will.versions && will.versions.length) ? `
+    <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:26px;margin-bottom:16px;">
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:6px;">Drafted Will Documents</h3>
+      <p style="font-size:12.5px;color:var(--mid);margin-bottom:14px;">Prepared by your legal team. These are read-only — if anything needs correcting, use <strong>Request Changes</strong> below and a corrected version will be uploaded alongside this one.</p>
+      ${will.clientApprovedAt ? `
+        <div style="background:#eef6ee;border:1px solid #b9d6bb;border-radius:10px;padding:12px 16px;font-size:13px;color:var(--forest);margin-bottom:14px;">
+          ✓ You approved version ${will.clientApprovedVersion} on ${new Date(will.clientApprovedAt).toLocaleDateString('en-NG',{day:'numeric',month:'long',year:'numeric'})} — you can now sign below.
+        </div>` : `
+        <div style="background:#f5f8f5;border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:14px;">
+          <div style="font-size:13px;color:var(--charcoal);margin-bottom:10px;">Read the latest version above. If everything is correct, approve it to unlock signing.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button onclick="approveDraft()" style="padding:10px 22px;background:var(--forest);color:var(--cream);border:none;border-radius:9px;font-size:13.5px;cursor:pointer;">Approve this draft</button>
+            <button onclick="toggleChangeBox()" style="padding:10px 20px;background:none;border:1.5px solid var(--border);border-radius:9px;font-size:13px;color:var(--charcoal);cursor:pointer;">Request Changes</button>
+          </div>
+          <div id="change-box" style="display:none;margin-top:12px;">
+            <textarea id="change-msg" rows="3" placeholder="Describe what needs correcting (e.g. a beneficiary's name spelling, an asset to add)…" style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;resize:vertical;"></textarea>
+            <button onclick="submitChangeRequest()" style="margin-top:8px;padding:9px 20px;background:#7a5a1e;color:#fff;border:none;border-radius:9px;font-size:12.5px;cursor:pointer;">Send to my legal team</button>
+          </div>
+        </div>`}
+      ${will.versions.slice().reverse().map(v => `
+        <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--border);font-size:13px;">
+          <span style="font-weight:600;color:var(--forest);">v${v.version}</span>
+          <span style="flex:1;color:var(--charcoal);">${new Date(v.createdAt).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'})}${v.notes ? ' — ' + v.notes : ''}</span>
+          ${v.draftUrl ? `<button onclick="window.open('/api/v1/wills/${will._id}/draft/${v.version}/file','_blank')" style="padding:7px 16px;background:var(--forest);color:var(--cream);border:none;border-radius:8px;font-size:12.5px;cursor:pointer;">Read</button>` : ''}
+        </div>`).join('')}
+    </div>` : ''}`;
+
+  if (will.status === 'executed') {
+    const d = will.executedAt ? new Date(will.executedAt).toLocaleDateString('en-NG', { day:'numeric', month:'long', year:'numeric' }) : '';
+    panel.innerHTML = `
+      <div style="background:#f0f7f1;border:1.5px solid #bcd9c1;border-radius:14px;padding:26px;text-align:center;">
+        <div style="font-size:40px;margin-bottom:8px;">\ud83d\udcdc\u2705</div>
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--forest);margin-bottom:6px;">Will Executed</h3>
+        <p style="font-size:13.5px;color:var(--mid);">Signed ${will.clientSignatureRef ? 'by ' + esc(will.clientSignatureRef.replace('typed:','')) : ''} on ${d}. Your will is legally in effect and stored securely.</p>
+      </div>` + summaryHTML;
+    return;
+  }
+
+  if (will.status === 'approved' || will.status === 'awaiting_signature') {
+    panel.innerHTML = summaryHTML + `
+      <div style="background:white;border:1.5px solid #c9a84c;border-radius:14px;padding:26px;">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:8px;">Review &amp; Sign</h3>
+        <p style="font-size:13.5px;color:var(--mid);margin-bottom:10px;">Your advisor has approved this will. Review the summary above, then sign by typing your full legal name exactly as registered.</p>
+        ${(() => { const t = benefs.reduce((s,b)=>s+(b.allocationPct||0),0); return t !== 100 ? `<div style="background:#fdf6e7;border:1px solid #e5c980;border-radius:9px;padding:10px 14px;font-size:12.5px;color:#7a5a1e;margin-bottom:14px;">⚠️ Beneficiary allocations total ${t}% — they should equal 100% before signing. <a href="/onboarding" style="color:#7a5a1e;font-weight:600;">Adjust in the wizard</a> or use Request Changes below.</div>` : ''; })()}
+        <div style="font-size:12.5px;color:var(--light);margin-bottom:14px;">Registered legal name: <strong style="color:var(--forest);">${esc(GCG.session.user?.firstName || '')} ${esc(GCG.session.user?.lastName || '')}</strong></div>
+        <label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--charcoal);margin-bottom:14px;cursor:pointer;">
+          <input type="checkbox" id="sign-agree" style="margin-top:3px;accent-color:var(--forest);">
+          I have reviewed my will in full and confirm it reflects my wishes.
+        </label>
+        <input type="text" id="sign-name" placeholder="Type your full legal name" style="width:100%;max-width:380px;padding:11px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:14px;margin-bottom:14px;display:block;">
+        <div style="font-size:11.5px;color:var(--light);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Witnesses (optional — required for formal execution)</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <input type="text" id="witness1-name" placeholder="Witness 1 — full name" style="flex:1;min-width:160px;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;">
+          <input type="text" id="witness2-name" placeholder="Witness 2 — full name" style="flex:1;min-width:160px;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;">
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button id="sign-btn" onclick="submitSignature()" ${will.clientApprovedAt ? '' : 'disabled title="Approve the draft above first"'} style="padding:12px 28px;background:${will.clientApprovedAt ? 'var(--forest)' : '#b9c2ba'};color:var(--cream);border:none;border-radius:9px;font-size:14px;cursor:${will.clientApprovedAt ? 'pointer' : 'not-allowed'};">Sign My Will</button>
+        ${will.clientApprovedAt ? '' : '<span style="font-size:12.5px;color:var(--light);">Approve the draft above to enable signing</span>'}
+        </div>
+        <div id="sign-msg" style="margin-top:10px;font-size:13px;"></div>
+      </div>`;
+    return;
+  }
+
+  panel.innerHTML = summaryHTML;
+}
+
+async function submitSignature() {
+  const agreed = document.getElementById('sign-agree').checked;
+  const name = document.getElementById('sign-name').value;
+  const msg = document.getElementById('sign-msg');
+  const btn = document.getElementById('sign-btn');
+  if (!agreed) { msg.style.color = '#b91c1c'; msg.textContent = 'Please tick the review confirmation first.'; return; }
+  if (!name.trim()) { msg.style.color = '#b91c1c'; msg.textContent = 'Please type your full legal name.'; return; }
+  btn.disabled = true; btn.textContent = 'Signing\u2026';
+  try {
+    const witnesses = [
+      { name: document.getElementById('witness1-name')?.value || '' },
+      { name: document.getElementById('witness2-name')?.value || '' },
+    ].filter(w => w.name.trim());
+    const res = await GCG.WillAPI.sign(_currentWill._id, { signatureName: name, agreed: true, witnesses });
+    showToast(res.message || 'Will signed!');
+    await loadWillStatus();
+  } catch (e) {
+    msg.style.color = '#b91c1c'; msg.textContent = e.message;
+    btn.disabled = false; btn.textContent = 'Sign My Will';
+  }
+}
+
+function toggleChangeBox() {
+  const b = document.getElementById('change-box');
+  if (b) b.style.display = b.style.display === 'none' ? 'block' : 'none';
+}
+async function approveDraft() {
+  if (!confirm('Approve this draft? You are confirming the contents are correct. You will then be able to sign.')) return;
+  try {
+    const res = await GCG.WillAPI.approveDraft(_currentWill._id);
+    showToast(res.message || 'Draft approved ✓');
+    await loadWillStatus();
+  } catch (e) { showToast(e.message); }
+}
+
+async function submitChangeRequest() {
+  const msg = document.getElementById('change-msg')?.value || '';
+  if (!msg.trim()) { showToast('Describe the change you need first'); return; }
+  try {
+    const res = await GCG.WillAPI.requestChanges(_currentWill._id, { message: msg });
+    showToast(res.message || 'Change request sent ✓');
+    await loadWillStatus();
+  } catch (e) { showToast(e.message); }
+}
+
+document.addEventListener('DOMContentLoaded', loadWillStatus);
+</script>
+</body>
+</html>

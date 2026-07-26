@@ -1,0 +1,205 @@
+<%- include('../partials/portal-header', { title: 'Property Details', activePage: 'estate' }) %>
+<link rel="stylesheet" href="/css/shop.css?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>">
+<div class="portal-content">
+<script src="https://js.paystack.co/v1/inline.js"></script>
+
+<div id="property-content">
+  <div class="skeleton" style="height:380px;border-radius:20px;margin-bottom:24px;"></div>
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:28px;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="skeleton" style="height:40px;border-radius:8px;"></div>
+      <div class="skeleton" style="height:80px;border-radius:10px;"></div>
+      <div class="skeleton" style="height:120px;border-radius:10px;"></div>
+    </div>
+    <div class="skeleton" style="height:320px;border-radius:18px;"></div>
+  </div>
+</div>
+
+</div><!-- /.portal-content -->
+<%- include('../partials/portal-footer') %>
+<script>
+const propertyId = location.pathname.split('/').pop();
+
+async function loadProperty() {
+  try {
+    const data = await GCG._fetch(`/properties/${propertyId}`);
+    if (!data.success) throw new Error(data.message);
+    renderProperty(data.data.property);
+  } catch (err) {
+    document.getElementById('property-content').innerHTML =
+      `<div style="text-align:center;padding:60px;"><p style="color:var(--light)">${err.message || 'Property not found'}</p>
+      <a href="/estate" style="color:var(--sage);font-size:13.5px;">← Back to listings</a></div>`;
+  }
+}
+
+function renderProperty(p) {
+  document.title = `${esc(p.title)} — Green Courage Global`;
+  const deposit = p.depositAmount || Math.round(p.price * 0.1);
+
+  const amenityLabels = {
+    swimming_pool:'🏊 Swimming Pool',gym:'🏋️ Gym',security:'🔒 Security',gate:'🚧 Gate',
+    cctv:'📹 CCTV',generator:'⚡ Generator',borehole:'💧 Borehole',solar:'☀️ Solar',
+    garden:'🌿 Garden',boys_quarters:'🏠 BQ',carport:'🅿️ Carport',
+    air_conditioning:'❄️ AC',internet:'📶 Internet',elevator:'🛗 Elevator',
+    balcony:'🌅 Balcony',study:'📚 Study Room',
+  };
+
+  document.getElementById('property-content').innerHTML = `
+  <p style="font-size:13px;color:var(--light);margin-bottom:14px;">
+    <a href="/estate" style="color:var(--sage);text-decoration:none;">Real Estate</a> /
+    ${p.location?.city || ''}, ${p.location?.state || ''} /
+    <span style="color:var(--charcoal)">${esc(p.title)}</span>
+  </p>
+
+  <div class="property-detail-hero">
+    ${p.thumbnail ? `<img src="${p.thumbnail}" alt="${esc(p.title)}">` : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:100px;opacity:.15">🏠</div>'}
+    <span class="property-listing-type" style="position:absolute;top:16px;left:16px;">${listingLabel(p.listingType)}</span>
+    ${p.isFeatured ? '<span class="property-featured-badge" style="position:absolute;top:16px;right:16px;">⭐ Featured</span>' : ''}
+  </div>
+
+  ${p.images && p.images.length > 1 ? `
+  <div style="display:flex;gap:8px;margin-bottom:24px;overflow-x:auto;padding-bottom:4px;">
+    ${p.images.map(img => `<img src="${img}" style="height:80px;width:120px;object-fit:cover;border-radius:10px;cursor:pointer;flex-shrink:0;border:2px solid transparent;" onclick="document.querySelector('.property-detail-hero img').src='${img}'" alt="">`).join('')}
+  </div>` : ''}
+
+  <div class="property-detail-body">
+    <div class="property-detail-info">
+      <h1>${esc(p.title)}</h1>
+      <div class="property-location">
+        <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        ${[p.location?.address, p.location?.lga, p.location?.city, p.location?.state].filter(Boolean).join(', ')}
+      </div>
+
+      <div class="property-specs-row">
+        ${p.bedrooms > 0 ? `<div class="spec-item"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><div><strong>${p.bedrooms}</strong> Bedrooms</div></div>` : ''}
+        ${p.bathrooms > 0 ? `<div class="spec-item"><svg viewBox="0 0 24 24"><path d="M4 12h16a1 1 0 011 1v3a4 4 0 01-4 4H7a4 4 0 01-4-4v-3a1 1 0 011-1z"/></svg><div><strong>${p.bathrooms}</strong> Bathrooms</div></div>` : ''}
+        ${p.toilets > 0 ? `<div class="spec-item"><svg viewBox="0 0 24 24"><path d="M7 7h10v5a5 5 0 01-10 0V7z"/></svg><div><strong>${p.toilets}</strong> Toilets</div></div>` : ''}
+        ${p.areaSqm ? `<div class="spec-item"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg><div><strong>${p.areaSqm}</strong> m²</div></div>` : ''}
+        ${p.parkingSpaces > 0 ? `<div class="spec-item"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 14V8h3a2 2 0 010 4H9"/></svg><div><strong>${p.parkingSpaces}</strong> Parking</div></div>` : ''}
+        ${p.yearBuilt ? `<div class="spec-item"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg><div><strong>${p.yearBuilt}</strong> Built</div></div>` : ''}
+        <div class="spec-item"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg><div><strong style="text-transform:capitalize">${p.furnished?.replace('_',' ')}</strong></div></div>
+      </div>
+
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--light);margin-bottom:12px;">Description</h4>
+      <p class="property-desc">${esc(p.description)}</p>
+
+      ${p.amenities && p.amenities.length ? `
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--light);margin-bottom:12px;margin-top:20px;">Amenities</h4>
+      <div class="amenities-grid">
+        ${p.amenities.map(a => `<span class="amenity-tag">${amenityLabels[a]||a}</span>`).join('')}
+      </div>` : ''}
+
+      ${p.serviceCharge > 0 || p.agencyFee > 0 ? `
+      <div style="margin-top:20px;padding:14px 16px;background:var(--chalk);border-radius:10px;font-size:13px;color:var(--mid);">
+        ${p.serviceCharge > 0 ? `<div>Service charge: <strong>₦${p.serviceCharge.toLocaleString('en-NG')}/yr</strong></div>` : ''}
+        ${p.agencyFee > 0 ? `<div>Agency fee: <strong>${p.agencyFee}%</strong></div>` : ''}
+      </div>` : ''}
+    </div>
+
+    <!-- CTA card -->
+    <div class="property-cta-card">
+      <div class="property-cta-price">₦${p.price.toLocaleString('en-NG')}${p.listingType==='rent'?' / yr':p.listingType==='shortlet'?' / night':''}</div>
+      <div class="property-cta-type">${typeLabel(p.type)} · ${listingLabel(p.listingType)}</div>
+
+      ${p.priceNegotiable ? '<div style="font-size:12.5px;color:var(--sage);margin-bottom:16px;">✓ Price is negotiable</div>' : ''}
+
+      <div class="property-cta-deposit">
+        <p>Pay a <strong>₦${deposit.toLocaleString('en-NG')} commitment deposit</strong> to reserve this property. Our team will contact you within 24 hours.</p>
+      </div>
+
+      <button class="btn-pay" style="margin-bottom:12px;" onclick="payDeposit(${deposit})">
+        <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        Pay ₦${deposit.toLocaleString('en-NG')} Deposit
+      </button>
+      <p class="paystack-note">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Secured by Paystack · Refundable on failed transaction
+      </p>
+
+      ${p.contactName || p.contactPhone ? `
+      <div style="margin-top:20px;padding:14px;background:var(--chalk);border-radius:10px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--light);margin-bottom:8px">Contact Agent</div>
+        ${p.contactName ? `<div style="font-size:14px;font-weight:500;color:var(--forest);margin-bottom:4px">${p.contactName}</div>` : ''}
+        ${p.contactPhone ? `<a href="tel:${p.contactPhone}" style="font-size:14px;color:var(--sage);text-decoration:none">${p.contactPhone}</a>` : ''}
+        ${p.contactEmail ? `<br><a href="mailto:${p.contactEmail}" style="font-size:13px;color:var(--mid)">${p.contactEmail}</a>` : ''}
+      </div>` : ''}
+
+      <div style="margin-top:14px;text-align:center;">
+        <a href="/estate" style="font-size:13px;color:var(--light);text-decoration:none;">← Back to listings</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+function listingLabel(t) {
+  return {sale:'For Sale',rent:'For Rent',shortlet:'Short-Let',lease:'Lease'}[t] || t;
+}
+function typeLabel(t) {
+  return {residential:'Residential',commercial:'Commercial',land:'Land',shortlet:'Short-Let',industrial:'Industrial'}[t] || t;
+}
+
+async function payDeposit(depositAmount) {
+  const user = GCG.session.user;
+  const btn = event.target.closest('button');
+  btn.disabled = true;
+  btn.textContent = 'Initialising…';
+
+  try {
+    const initData = await GCG._fetch('/payments/initialize', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: depositAmount,
+        email: user.email || `${user.id}@gcg.ng`,
+        orderType: 'property_deposit',
+        metadata: { propertyId, depositAmount },
+      }),
+    });
+    if (!initData.success) throw new Error(initData.message);
+
+    const handler = PaystackPop.setup({
+      key: window.PAYSTACK_PUBLIC_KEY,
+      email: user.email || `${user.id}@gcg.ng`,
+      amount: depositAmount * 100,
+      ref: initData.data.reference,
+      currency: 'NGN',
+      label: 'Property Deposit — GCG',
+      onClose: () => {
+        btn.disabled = false;
+        btn.innerHTML = `<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> Pay ₦${depositAmount.toLocaleString('en-NG')} Deposit`;
+        showToast('Payment cancelled');
+      },
+      callback: function(response) {
+        // Paystack requires a synchronous callback — run async work inside IIFE
+        (async () => {
+          try {
+            const verifyData = await GCG._fetch('/payments/verify', {
+              method: 'POST',
+              body: JSON.stringify({ reference: response.reference }),
+            });
+            if (!verifyData.success) { showToast('Verification failed'); return; }
+
+            const orderData = await GCG._fetch('/orders', {
+              method: 'POST',
+              body: JSON.stringify({
+                orderType: 'property_deposit',
+                propertyId,
+                paystackReference: response.reference,
+              }),
+            });
+            if (!orderData.success) { showToast('Error: ' + orderData.message); return; }
+
+            showToast('Deposit paid! Our team will contact you soon.');
+            setTimeout(() => { location.href = '/shop/orders'; }, 2000);
+          } catch(e) { showToast('Error: ' + e.message); }
+        })();
+      },
+    });
+    handler.openIframe();
+  } catch (err) {
+    showToast('Error: ' + err.message);
+    btn.disabled = false;
+  }
+}
+
+loadProperty();
+</script>

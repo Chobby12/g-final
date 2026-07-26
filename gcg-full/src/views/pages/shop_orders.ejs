@@ -1,0 +1,162 @@
+<%- include('../partials/portal-header', { title: 'My Orders', activePage: 'orders' }) %>
+<link rel="stylesheet" href="/css/shop.css?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>">
+<div class="portal-content">
+
+<div class="shop-header">
+  <div>
+    <h1>My Orders</h1>
+    <p>Track your product orders and property deposits</p>
+  </div>
+</div>
+
+<!-- Status filter -->
+<div class="filter-tabs" id="status-tabs" style="margin-bottom:24px;">
+  <button class="filter-tab active" data-status="">All Orders</button>
+  <button class="filter-tab" data-status="pending">Pending</button>
+  <button class="filter-tab" data-status="paid">Paid</button>
+  <button class="filter-tab" data-status="shipped">Shipped</button>
+  <button class="filter-tab" data-status="delivered">Delivered</button>
+  <button class="filter-tab" data-status="cancelled">Cancelled</button>
+</div>
+
+<div id="orders-list" class="orders-list">
+  <% for(let i=0;i<3;i++) { %><div class="skeleton" style="height:100px;border-radius:14px;"></div><% } %>
+</div>
+
+<!-- Order detail modal -->
+<div id="order-modal" class="modal-overlay" style="display:none;">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header">
+      <h2 id="modal-order-num">Order Details</h2>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+</div><!-- /.portal-content -->
+<%- include('../partials/portal-footer') %>
+<script>
+let activeStatus = '';
+
+document.getElementById('status-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-tab');
+  if (!btn) return;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  activeStatus = btn.dataset.status;
+  fetchOrders();
+});
+
+async function fetchOrders() {
+  const list = document.getElementById('orders-list');
+  list.innerHTML = Array(3).fill('<div class="skeleton" style="height:100px;border-radius:14px;"></div>').join('');
+  try {
+    const params = new URLSearchParams({ page: 1, limit: 20 });
+    if (activeStatus) params.set('status', activeStatus);
+    const data = await GCG._fetch(`/orders?${params}`);
+    if (!data.success) throw new Error(data.message);
+    renderOrders(data.data.orders);
+  } catch (err) {
+    list.innerHTML = `<div style="text-align:center;padding:40px;color:var(--light)">${err.message}</div>`;
+  }
+}
+
+function renderOrders(orders) {
+  const list = document.getElementById('orders-list');
+  if (!orders.length) {
+    list.innerHTML = `<div style="text-align:center;padding:60px 20px;">
+      <div style="font-size:48px;margin-bottom:12px">📦</div>
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:8px">No orders yet</h3>
+      <p style="font-size:13.5px;color:var(--light)">Your orders will appear here</p>
+      <a href="/shop" style="display:inline-block;margin-top:16px;padding:10px 24px;background:var(--forest);color:var(--gold);border-radius:10px;text-decoration:none;font-size:13.5px;">Browse Products</a>
+    </div>`;
+    return;
+  }
+  list.innerHTML = orders.map(o => {
+    const isProduct = o.orderType === 'products';
+    const thumbs = isProduct ? (o.items || []).slice(0,3).map(i =>
+      `<div class="order-item-thumb">${i.image ? `<img src="${i.image}" alt="">` : '<div style="width:100%;height:100%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:18px">💊</div>'}</div>`
+    ).join('') : '<div class="order-item-thumb"><div style="width:100%;height:100%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:18px">🏠</div></div>';
+
+    return `<div class="order-card">
+      <div class="order-card-header">
+        <div>
+          <div class="order-number">${o.orderNumber}</div>
+          <div class="order-date">${new Date(o.createdAt).toLocaleDateString('en-NG',{day:'2-digit',month:'short',year:'numeric'})}</div>
+        </div>
+        <span class="order-status-badge status-${o.status}">${o.status.charAt(0).toUpperCase()+o.status.slice(1)}</span>
+      </div>
+      <div class="order-card-body">
+        <div class="order-items-preview">${thumbs}</div>
+        <div class="order-item-count">
+          ${isProduct ? `${o.items?.length || 0} product${o.items?.length!==1?'s':''}` : `Property deposit: ${o.propertyTitle?.substring(0,40)||''}…`}
+        </div>
+        <span class="order-total">₦${(o.total||0).toLocaleString('en-NG')}</span>
+        <button class="btn-view-order" onclick="viewOrder('${o._id}')">View Details</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function viewOrder(orderId) {
+  const _m = document.getElementById('order-modal');
+  _m.style.display = 'flex';
+  _m.classList.add('active');   // shared.css reveals overlays via .active
+  document.getElementById('modal-body').innerHTML = '<div style="text-align:center;padding:40px"><svg style="width:28px;height:28px;stroke:var(--border-mid);fill:none;animation:spin 1s linear infinite" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>';
+  try {
+    const data = await GCG._fetch(`/orders/${orderId}`);
+    if (!data.success) throw new Error(data.message);
+    const o = data.data.order;
+    document.getElementById('modal-order-num').textContent = o.orderNumber;
+    document.getElementById('modal-body').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+        <div style="padding:12px;background:var(--chalk);border-radius:10px;">
+          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--light);margin-bottom:4px">Status</div>
+          <span class="order-status-badge status-${o.status}">${o.status}</span>
+        </div>
+        <div style="padding:12px;background:var(--chalk);border-radius:10px;">
+          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--light);margin-bottom:4px">Payment</div>
+          <div style="font-size:13.5px;color:var(--charcoal)">${o.paidAt ? `Paid ${new Date(o.paidAt).toLocaleDateString('en-NG')}` : 'Awaiting payment'}</div>
+        </div>
+      </div>
+      ${o.orderType === 'products' ? `
+      <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--light);margin-bottom:12px">Items</h4>
+      ${(o.items||[]).map(i => `
+        <div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div style="width:48px;height:48px;border-radius:8px;background:var(--cream);overflow:hidden;flex-shrink:0">
+            ${i.image ? `<img src="${i.image}" style="width:100%;height:100%;object-fit:cover">` : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:22px">💊</div>'}
+          </div>
+          <div style="flex:1"><div style="font-size:13.5px;font-weight:500;color:var(--forest)">${esc(i.name)}</div><div style="font-size:12px;color:var(--light)">Qty: ${i.quantity} × ₦${(i.unitPrice||0).toLocaleString('en-NG')}</div></div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--forest)">₦${(i.total||0).toLocaleString('en-NG')}</div>
+        </div>`).join('')}
+      <div style="display:flex;justify-content:space-between;padding:14px 0 0;font-size:16px;font-weight:500;color:var(--forest)">
+        <span>Total</span><span style="font-family:'Cormorant Garamond',serif;font-size:22px">₦${(o.total||0).toLocaleString('en-NG')}</span>
+      </div>
+      ${o.deliveryAddress ? `<div style="margin-top:16px;padding:14px;background:var(--chalk);border-radius:10px;font-size:13px;color:var(--mid)">
+        <strong style="color:var(--forest)">Delivery to:</strong> ${esc(o.deliveryAddress.name)}, ${esc(o.deliveryAddress.address)}, ${esc(o.deliveryAddress.city)}, ${esc(o.deliveryAddress.state)}</div>` : ''}` :
+      `<div style="padding:14px;background:var(--chalk);border-radius:10px;">
+        <div style="font-size:13.5px;color:var(--charcoal)"><strong>Property:</strong> ${o.propertyTitle}</div>
+        <div style="font-size:13.5px;color:var(--charcoal);margin-top:6px"><strong>Deposit Amount:</strong> ₦${(o.depositAmount||o.total).toLocaleString('en-NG')}</div>
+        <div style="font-size:12.5px;color:var(--mid);margin-top:8px">Our team will contact you within 24 hours to proceed with the transaction.</div>
+      </div>`}`;
+  } catch (err) {
+    console.error('viewOrder failed:', err);
+    document.getElementById('modal-body').innerHTML = `
+      <div style="text-align:center;padding:20px">
+        <p style="color:#b91c1c;font-size:13.5px;margin-bottom:8px">Could not load order details</p>
+        <p style="color:var(--light);font-size:12.5px">${err.message}</p>
+      </div>`;
+  }
+}
+
+function closeModal() {
+  const _m = document.getElementById('order-modal');
+  _m.style.display = 'none';
+  _m.classList.remove('active');
+}
+
+fetchOrders();
+</script>

@@ -1,0 +1,230 @@
+<%- include('../partials/portal-header', { title: 'Billing', activePage: 'billing' }) %>
+<div class="portal-content">
+
+<div style="margin-bottom:28px;">
+  <h1 style="font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:400;color:var(--forest);margin-bottom:6px;">Billing & Invoices</h1>
+  <p style="font-size:14px;color:var(--mid);">Your payment history and outstanding invoices.</p>
+</div>
+
+<!-- Summary cards -->
+<div id="billing-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px;">
+  <div class="stat-card">
+    <div class="stat-card-label">Total Paid</div>
+    <div class="stat-card-value" id="total-paid">—</div>
+    <div class="stat-card-sub">All time</div>
+  </div>
+  <div class="stat-card" style="border-left:3px solid var(--gold);">
+    <div class="stat-card-label">Outstanding</div>
+    <div class="stat-card-value" id="total-outstanding">—</div>
+    <div class="stat-card-sub">Pending payment</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Total Invoices</div>
+    <div class="stat-card-value" id="total-invoices">—</div>
+    <div class="stat-card-sub">All invoices</div>
+  </div>
+</div>
+
+<!-- All payments (subscription + marketplace orders) -->
+<div class="dash-card" style="margin-bottom:24px;">
+  <div class="dash-card-header">
+    <div class="dash-card-title">Payment History</div>
+  </div>
+  <div id="payments-list">
+    <div style="padding:30px;text-align:center;color:var(--light);">Loading payments…</div>
+  </div>
+</div>
+
+<!-- Invoice table -->
+<div class="dash-card">
+  <div class="dash-card-header">
+    <div class="dash-card-title">Invoice History</div>
+  </div>
+  <div id="invoice-list">
+    <!-- Loading -->
+    <div style="padding:40px;text-align:center;color:var(--light);">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="animation:spin 1s linear infinite;display:inline-block;margin-bottom:8px;"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+      <p>Loading invoices…</p>
+    </div>
+  </div>
+</div>
+
+</div><!-- /.portal-content -->
+<%- include('../partials/portal-footer') %>
+<script>
+async function loadBilling() {
+  const naira = n => '\u20a6' + (n || 0).toLocaleString('en-NG');
+  const fmtDate = d => d ? new Date(d).toLocaleDateString('en-NG', { day:'numeric', month:'short', year:'numeric' }) : '\u2014';
+  const statusBadge = s => {
+    const map = {
+      paid:      'background:#e8f5eb;color:#2d6a35;',
+      pending:   'background:#fef9e7;color:#8a6a1a;',
+      overdue:   'background:#fdecea;color:#8a1a1a;',
+      cancelled: 'background:var(--cream);color:var(--mid);',
+      refunded:  'background:var(--cream);color:var(--mid);',
+    };
+    return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:11.5px;font-weight:500;${map[s]||map.pending}">${s.charAt(0).toUpperCase()+s.slice(1)}</span>`;
+  };
+
+  const [invRes, ordRes, meRes] = await Promise.allSettled([
+    GCG._fetch('/invoices'),
+    GCG._fetch('/orders?limit=100'),
+    GCG.ClientAPI.getMe(),
+  ]);
+
+  const invoices = invRes.status === 'fulfilled' ? (invRes.value.data?.invoices || []) : [];
+  const orders   = ordRes.status === 'fulfilled' ? (ordRes.value.data?.orders   || []) : [];
+  const me       = meRes.status  === 'fulfilled' ? (meRes.value.data?.user      || {}) : {};
+
+  // ── Build the unified payments list ──
+  const PAID_ORDER = ['paid','confirmed','processing','shipped','delivered'];
+  const payments = [];
+
+  // Annual subscription
+  if (me.paidAt || me.hasPaid) {
+    payments.push({
+      type: 'subscription',
+      date: me.paidAt || null,
+      description: 'Annual Subscription (\u20a610,000/yr)' + (me.subscriptionExpiry ? ' \u2014 renews ' + fmtDate(me.subscriptionExpiry) : ''),
+      reference: me.accessFeeReference || '\u2014',
+      amount: 10000,
+      status: 'paid',
+      expiry: me.subscriptionExpiry || null,
+    });
+  }
+
+  // Marketplace orders
+  orders.forEach(o => {
+    const itemSummary = o.orderType === 'products'
+      ? (o.items || []).map(i => i.name).slice(0, 2).join(', ') + ((o.items||[]).length > 2 ? '\u2026' : '')
+      : (o.propertyTitle ? 'Property deposit \u2014 ' + o.propertyTitle : 'Property deposit');
+    payments.push({
+      type: 'order',
+      date: o.paidAt || o.createdAt,
+      description: (o.orderNumber || 'Order') + ' \u2014 ' + itemSummary,
+      reference: o.paystackReference || '\u2014',
+      amount: o.total || 0,
+      status: PAID_ORDER.includes(o.status) ? 'paid' : (o.status === 'pending' ? 'pending' : o.status),
+      channel: o.paymentChannel || null,
+      orderNumber: o.orderNumber,
+      items: (o.items || []).map(i => ({ name: i.name, qty: i.quantity, total: i.total })),
+      orderStatus: o.status,
+    });
+  });
+
+  payments.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+  // ── Stats: paid = invoices + subscription + orders; outstanding = unpaid invoices + pending orders ──
+  const paidInv    = invoices.filter(i => i.status === 'paid');
+  const outInv     = invoices.filter(i => ['pending','overdue'].includes(i.status));
+  const paidOther  = payments.filter(p => p.status === 'paid');
+  const pendOther  = payments.filter(p => p.status === 'pending');
+  const totalPaid  = paidInv.reduce((s,i) => s + (i.total||0), 0) + paidOther.reduce((s,p) => s + p.amount, 0);
+  const totalOwed  = outInv.reduce((s,i) => s + (i.total||0), 0) + pendOther.reduce((s,p) => s + p.amount, 0);
+
+  document.getElementById('total-paid').textContent        = naira(totalPaid);
+  document.getElementById('total-outstanding').textContent = naira(totalOwed);
+  document.getElementById('total-invoices').textContent    = invoices.length;
+
+  // ── Payments table ──
+  window._payments = payments; // for the receipt modal
+  const payEl = document.getElementById('payments-list');
+  if (!payments.length) {
+    payEl.innerHTML = `<div style="padding:40px 20px;text-align:center;color:var(--light);font-size:13.5px;">No payments yet. Your subscription and shop payments will appear here.</div>`;
+  } else {
+    payEl.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr style="background:var(--chalk);">
+            ${['Date','Description','Reference','Amount','Status'].map(h=>`<th style="text-align:left;padding:10px 20px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--light);font-weight:500;">${h}</th>`).join('')}
+          </tr></thead>
+          <tbody>
+            ${payments.map(p => `
+              <tr style="border-bottom:1px solid var(--border);cursor:pointer;" title="Click for receipt" onclick="showReceipt(${payments.indexOf(p)})" onmouseover="this.style.background='var(--chalk)'" onmouseout="this.style.background=''">
+                <td style="padding:14px 20px;font-size:13px;color:var(--mid);white-space:nowrap;">${fmtDate(p.date)}</td>
+                <td style="padding:14px 20px;font-size:13.5px;color:var(--charcoal);">${p.description}</td>
+                <td style="padding:14px 20px;font-family:'DM Mono',monospace;font-size:11.5px;color:var(--mid);">${p.reference}</td>
+                <td style="padding:14px 20px;font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--forest);">${naira(p.amount)}</td>
+                <td style="padding:14px 20px;">${statusBadge(p.status)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  // ── Invoice table (existing behaviour) ──
+  const invEl = document.getElementById('invoice-list');
+  if (!invoices.length) {
+    invEl.innerHTML = `
+      <div style="padding:40px 20px;text-align:center;">
+        <div style="font-size:36px;margin-bottom:10px;">\ud83e\uddfe</div>
+        <p style="font-size:13.5px;color:var(--light);">No invoices yet. Your invoices will appear here once your advisor issues them.</p>
+      </div>`;
+    return;
+  }
+  invEl.innerHTML = `
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead><tr style="background:var(--chalk);">
+          ${['Invoice','Description','Amount','Due Date','Status'].map(h=>`<th style="text-align:left;padding:10px 20px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--light);font-weight:500;">${h}</th>`).join('')}
+        </tr></thead>
+        <tbody>
+          ${invoices.map(inv => `
+            <tr style="border-bottom:1px solid var(--border);" onmouseover="this.style.background='var(--chalk)'" onmouseout="this.style.background=''">
+              <td style="padding:14px 20px;font-family:'DM Mono',monospace;font-size:12px;color:var(--mid);">${inv.invoiceNumber || '\u2014'}</td>
+              <td style="padding:14px 20px;font-size:13.5px;color:var(--charcoal);">${inv.lineItems?.[0]?.description || 'Service'}</td>
+              <td style="padding:14px 20px;font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--forest);">${naira(inv.total)}</td>
+              <td style="padding:14px 20px;font-size:13px;color:var(--mid);">${fmtDate(inv.dueDate)}</td>
+              <td style="padding:14px 20px;">${statusBadge(inv.status)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+// ── Payment receipt modal ──
+function showReceipt(i) {
+  const p = (window._payments || [])[i];
+  if (!p) return;
+  let modal = document.getElementById('receipt-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'receipt-modal';
+    modal.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(20,30,22,0.5);z-index:1000;align-items:center;justify-content:center;padding:16px;';
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+    document.body.appendChild(modal);
+  }
+  modal.style.display = 'flex';
+  const esc = s => String(s ?? '').replace(/[<>&]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[ch]));
+  const naira2 = n => '\u20a6' + (n || 0).toLocaleString('en-NG');
+  modal.innerHTML = `
+    <div style="background:white;border-radius:16px;max-width:420px;width:100%;max-height:88vh;overflow-y:auto;padding:28px;position:relative;" onclick="event.stopPropagation()">
+      <button onclick="document.getElementById('receipt-modal').style.display='none'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;color:var(--light);cursor:pointer;">×</button>
+      <div style="text-align:center;border-bottom:1.5px dashed var(--border);padding-bottom:18px;margin-bottom:18px;">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--forest);">Green Courage Global</div>
+        <div style="font-size:11px;color:var(--light);letter-spacing:.12em;text-transform:uppercase;margin-top:4px;">Payment Receipt</div>
+      </div>
+      <div style="text-align:center;margin-bottom:20px;">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:34px;color:var(--forest);">${naira2(p.amount)}</div>
+        <div style="margin-top:6px;">${statusBadge(p.status)}</div>
+      </div>
+      <div style="font-size:13px;line-height:2.1;color:var(--charcoal);">
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:var(--light);">Date</span><span>${fmtDate(p.date)}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:var(--light);">Description</span><span style="text-align:right;">${esc(p.type === 'subscription' ? 'Annual Subscription' : p.description)}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:var(--light);">Reference</span><span style="font-family:'DM Mono',monospace;font-size:11.5px;word-break:break-all;text-align:right;">${esc(p.reference)}</span></div>
+        ${p.channel ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--light);">Payment method</span><span style="text-transform:capitalize;">${esc(p.channel.replace(/_/g,' '))}</span></div>` : ''}
+        ${p.type === 'subscription' && p.expiry ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--light);">Active until</span><span>${fmtDate(p.expiry)}</span></div>` : ''}
+        ${p.type === 'order' && p.orderStatus ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--light);">Order status</span><span style="text-transform:capitalize;">${esc(p.orderStatus)}</span></div>` : ''}
+      </div>
+      ${p.items && p.items.length ? `
+        <div style="border-top:1.5px dashed var(--border);margin-top:16px;padding-top:14px;">
+          <div style="font-size:11px;color:var(--light);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;">Items</div>
+          ${p.items.map(it => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:var(--charcoal);"><span>${esc(it.name)} × ${it.qty || 1}</span><span>${naira2(it.total)}</span></div>`).join('')}
+        </div>` : ''}
+      ${p.type === 'order' ? `<a href="/shop/orders" style="display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--forest);text-decoration:underline;">View full order \u2192</a>` : ''}
+      <div style="text-align:center;font-size:11px;color:var(--light);margin-top:20px;border-top:1.5px dashed var(--border);padding-top:14px;">Thank you \u2014 keep this receipt for your records.<br>support@mygreencourage.com</div>
+    </div>`;
+}
+
+loadBilling();
+</script>

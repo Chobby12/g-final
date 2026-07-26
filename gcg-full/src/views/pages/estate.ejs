@@ -1,0 +1,160 @@
+<%- include('../partials/portal-header', { title: 'Real Estate', activePage: 'estate' }) %>
+<link rel="stylesheet" href="/css/shop.css?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>">
+<div class="portal-content">
+
+<div class="shop-header">
+  <div>
+    <h1>Real Estate</h1>
+    <p>Find homes, commercial spaces, land and short-let properties across Nigeria</p>
+  </div>
+  <a href="/seller" style="padding:10px 22px;background:var(--forest);color:var(--gold);border-radius:10px;font-size:13.5px;text-decoration:none;font-weight:500;">+ List Property</a>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <div class="filter-bar-search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="location-input" placeholder="Search city, state or landmark…">
+  </div>
+  <select class="filter-select" id="type-select">
+    <option value="">All Types</option>
+    <option value="residential">Residential</option>
+    <option value="commercial">Commercial</option>
+    <option value="land">Land</option>
+    <option value="shortlet">Short-Let</option>
+    <option value="industrial">Industrial</option>
+  </select>
+  <select class="filter-select" id="listing-select">
+    <option value="">For Sale / Rent</option>
+    <option value="sale">For Sale</option>
+    <option value="rent">For Rent</option>
+    <option value="shortlet">Short-Let</option>
+    <option value="lease">Lease</option>
+  </select>
+  <select class="filter-select" id="beds-select">
+    <option value="">Any Beds</option>
+    <option value="1">1+ Bed</option>
+    <option value="2">2+ Beds</option>
+    <option value="3">3+ Beds</option>
+    <option value="4">4+ Beds</option>
+    <option value="5">5+ Beds</option>
+  </select>
+  <select class="filter-select" id="price-select">
+    <option value="">Any Price</option>
+    <option value="0-5000000">Under ₦5M</option>
+    <option value="5000000-20000000">₦5M – ₦20M</option>
+    <option value="20000000-50000000">₦20M – ₦50M</option>
+    <option value="50000000-200000000">₦50M – ₦200M</option>
+    <option value="200000000-">Above ₦200M</option>
+  </select>
+</div>
+
+<div id="property-grid" class="property-grid">
+  <% for(let i=0;i<6;i++) { %><div class="skeleton skeleton-card" style="height:320px;"></div><% } %>
+</div>
+
+<div id="pagination-wrap" style="display:flex;justify-content:center;gap:8px;margin-top:8px;"></div>
+
+</div><!-- /.portal-content -->
+<%- include('../partials/portal-footer') %>
+<script>
+let currentPage = 1;
+let filters = {};
+let searchTimer;
+
+async function fetchProperties() {
+  const grid = document.getElementById('property-grid');
+  grid.innerHTML = Array(6).fill('<div class="skeleton skeleton-card" style="height:320px;"></div>').join('');
+  const params = new URLSearchParams({ page: currentPage, limit: 12, sort: '-createdAt', ...filters });
+  try {
+    const res = await fetch(`/api/v1/properties?${params}`, { credentials: 'include' });
+    const data = await res.json().catch(() => ({}));
+    if (!data || !data.success) throw new Error(data?.message || 'Failed to load properties');
+    renderProperties(data.data.properties || []);
+    renderPagination(data.data);
+  } catch (err) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;">
+      <div style="font-size:48px;margin-bottom:12px">🏠</div>
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:8px">Could not load properties</h3>
+      <p style="font-size:13.5px;color:var(--light);margin-bottom:20px">${err.message}</p>
+      <button onclick="fetchProperties()" style="padding:10px 24px;background:var(--forest);color:var(--cream);border:none;border-radius:8px;font-size:13.5px;cursor:pointer;">Try Again</button>
+    </div>`;
+  }
+}
+
+function renderProperties(props) {
+  const grid = document.getElementById('property-grid');
+  if (!props.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;">
+      <div style="font-size:48px;margin-bottom:12px">🏠</div>
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:8px">No properties found</h3>
+      <p style="font-size:13.5px;color:var(--light)">Try adjusting your filters</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = props.map(p => `
+    <div class="property-card" onclick="location.href='/estate/property/${p._id}'">
+      <div class="property-card-img">
+        ${p.thumbnail ? `<img src="${p.thumbnail}" alt="${esc(p.title)}" loading="lazy">` : '<div class="img-placeholder">🏠</div>'}
+        <span class="property-listing-type">${listingLabel(p.listingType)}</span>
+        ${p.isFeatured ? '<span class="property-featured-badge">⭐ Featured</span>' : ''}
+      </div>
+      <div class="property-card-body">
+        <div class="property-card-price">₦${p.price.toLocaleString('en-NG')} ${p.listingType==='rent'?'/ yr':p.listingType==='shortlet'?'/ night':''}</div>
+        <div class="property-card-title">${esc(p.title)}</div>
+        <div class="property-card-loc">
+          <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          ${p.location?.city || ''}, ${p.location?.state || ''}
+        </div>
+        <div class="property-specs">
+          ${p.bedrooms > 0 ? `<span class="spec"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>${p.bedrooms} bed${p.bedrooms!==1?'s':''}</span>` : ''}
+          ${p.bathrooms > 0 ? `<span class="spec"><svg viewBox="0 0 24 24"><path d="M4 12h16a1 1 0 011 1v3a4 4 0 01-4 4H7a4 4 0 01-4-4v-3a1 1 0 011-1z"/><path d="M6 12V5a2 2 0 012-2h3v2.25"/></svg>${p.bathrooms} bath${p.bathrooms!==1?'s':''}</span>` : ''}
+          ${p.areaSqm ? `<span class="spec"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>${p.areaSqm}m²</span>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function listingLabel(t) {
+  return {sale:'For Sale',rent:'For Rent',shortlet:'Short-Let',lease:'Lease'}[t] || t;
+}
+
+function renderPagination({ page, pages }) {
+  const wrap = document.getElementById('pagination-wrap');
+  wrap.innerHTML = '';
+  if (pages <= 1) return;
+  for (let i = 1; i <= pages; i++) {
+    const btn = document.createElement('button');
+    btn.textContent = i;
+    btn.style.cssText = `padding:8px 14px;border-radius:8px;border:1.5px solid ${i===page?'var(--forest)':'var(--border-mid)'};background:${i===page?'var(--forest)':'white'};color:${i===page?'var(--gold)':'var(--charcoal)'};cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;`;
+    btn.onclick = () => { currentPage = i; fetchProperties(); window.scrollTo({top:0,behavior:'smooth'}); };
+    wrap.appendChild(btn);
+  }
+}
+
+// Wire filters
+document.getElementById('location-input').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const v = e.target.value.trim();
+    if (v) filters.city = v; else delete filters.city;
+    currentPage = 1; fetchProperties();
+  }, 400);
+});
+['type-select','listing-select','beds-select','price-select'].forEach(id => {
+  document.getElementById(id).addEventListener('change', e => {
+    const key = {
+      'type-select':'type','listing-select':'listingType','beds-select':'bedrooms'
+    }[id];
+    if (id === 'price-select') {
+      const v = e.target.value;
+      if (!v) { delete filters.minPrice; delete filters.maxPrice; }
+      else { const p = v.split('-'); filters.minPrice = p[0]; if(p[1]) filters.maxPrice = p[1]; else delete filters.maxPrice; }
+    } else if (e.target.value) filters[key] = e.target.value;
+    else delete filters[key];
+    currentPage = 1; fetchProperties();
+  });
+});
+
+fetchProperties();
+</script>

@@ -1,0 +1,128 @@
+<%- include('../partials/admin-header', { title: 'KYC & Compliance', activePage: 'kyc' }) %>
+
+<div class="a-page-header">
+  <div>
+    <h2 class="a-page-title">KYC & Compliance</h2>
+    <p class="a-page-sub">Identity verification and compliance monitoring</p>
+  </div>
+  <button class="a-btn a-btn-ghost a-btn-sm" onclick="exportComplianceReport()">Compliance Report</button>
+</div>
+
+<div class="a-stats-grid">
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon green"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div><div class="a-stat-value" id="stat-verified">—</div><div class="a-stat-label">Verified</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon gold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="a-stat-value" id="stat-pending">—</div><div class="a-stat-label">Pending Review</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon red"><svg viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="a-stat-value" id="stat-flagged">—</div><div class="a-stat-label">Flagged</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon blue"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="a-stat-value" id="stat-rate">—%</div><div class="a-stat-label">Compliance Rate</div></div></div>
+</div>
+
+<div class="a-grid-2">
+  <div class="a-card">
+    <div class="a-card-header"><div class="a-card-title">Pending KYC Reviews</div><span class="a-badge pending" id="kyc-pending-badge">—</span></div>
+    <div id="kyc-list"><div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div></div>
+  </div>
+
+  <div class="a-card">
+    <div class="a-card-header"><div class="a-card-title">Compliance Metrics</div></div>
+    <div style="padding:20px" id="compliance-metrics">
+      <div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:12.5px;color:var(--a-light)">ID Verification Rate</span><span style="font-size:12.5px;color:var(--a-cream);font-weight:500" id="m-verified">—</span></div><div class="a-progress"><div class="a-progress-fill sage" id="bar-verified" style="width:0%"></div></div></div>
+      <div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:12.5px;color:var(--a-light)">NDPA Consent Rate</span><span style="font-size:12.5px;color:var(--a-cream);font-weight:500">100%</span></div><div class="a-progress"><div class="a-progress-fill sage" style="width:100%"></div></div></div>
+      <div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:12.5px;color:var(--a-light)">Flagged Accounts</span><span style="font-size:12.5px;color:var(--a-red);font-weight:500" id="m-flagged">—</span></div><div class="a-progress"><div class="a-progress-fill red" id="bar-flagged" style="width:0%"></div></div></div>
+      <div style="padding:14px;background:var(--a-surface2);border-radius:8px;border:1px solid var(--a-border)">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--a-mid);margin-bottom:10px;display:flex;align-items:center;gap:8px"><span>Regulatory Notes</span><span class="a-badge verified">NDPA Compliant</span></div>
+        <p style="font-size:12.5px;color:var(--a-light);line-height:1.6">NDPA Annual Return due: <strong style="color:var(--a-amber)">March 31, 2026</strong>. All data processing activities are logged and auditable.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/admin-footer') %>
+<script>
+async function loadKYC() {
+  try {
+    const data = await GCG._fetch('/clients?limit=20&sort=-createdAt');
+    const clients = data.data?.clients || [];
+    const total = data.data?.total || 0;
+
+    const verified  = clients.filter(c => c.kycStatus === 'verified').length;
+    const pending   = clients.filter(c => c.kycStatus === 'pending' || c.kycStatus === 'not_started').length;
+    const flagged   = clients.filter(c => c.kycStatus === 'flagged').length;
+    const rate = total > 0 ? Math.round(verified / total * 100) : 0;
+
+    document.getElementById('stat-verified').textContent = verified;
+    document.getElementById('stat-pending').textContent = pending;
+    document.getElementById('stat-flagged').textContent = flagged;
+    document.getElementById('stat-rate').textContent = rate + '%';
+    document.getElementById('kyc-pending-badge').textContent = pending + ' items';
+    document.getElementById('m-verified').textContent = rate + '%';
+    document.getElementById('bar-verified').style.width = rate + '%';
+    const flagRate = total > 0 ? Math.round(flagged / total * 100) : 0;
+    document.getElementById('m-flagged').textContent = flagRate + '%';
+    document.getElementById('bar-flagged').style.width = Math.min(flagRate * 5, 100) + '%';
+
+    const needsReview = clients.filter(c => ['pending','not_started','flagged'].includes(c.kycStatus));
+
+    document.getElementById('kyc-list').innerHTML = needsReview.length ? needsReview.map(c => `
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--a-border);">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--a-surface3);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--a-gold);flex-shrink:0">${esc(c.firstName[0])}</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:500;color:var(--a-cream)">${esc(c.firstName)} ${esc(c.lastName)}</div>
+          <div style="font-size:11.5px;color:var(--a-mid)">${esc(c.clientId)} · <span class="a-badge ${c.kycStatus}" style="font-size:10px">${c.kycStatus.replace('_',' ')}</span></div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="a-btn a-btn-approve a-btn-sm" onclick="updateKYC('${c._id}','approve',this)">Approve</button>
+          <button class="a-btn a-btn-danger a-btn-sm" onclick="updateKYC('${c._id}','flag',this)">Flag</button>
+        </div>
+      </div>`).join('') : '<div class="a-empty"><div class="a-empty-icon">✅</div><h3>All clear!</h3><p>No pending KYC reviews</p></div>';
+
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function updateKYC(clientId, action, btn) {
+  btn.disabled = true;
+  try {
+    await GCG._fetch('/clients/' + clientId + '/kyc', {
+      method: 'PATCH',
+      body: JSON.stringify({ action, reason: action === 'flag' ? 'Flagged by admin' : undefined }),
+    });
+    showToast(action === 'approve' ? 'KYC approved' : 'Account flagged', action === 'flag' ? 'error' : undefined);
+    loadKYC();
+  } catch (err) { showToast(err.message, 'error'); btn.disabled = false; }
+}
+
+async function exportComplianceReport() {
+  showToast('Generating report…');
+  try {
+    const data = await GCG._fetch('/clients?limit=500');
+    const clients = data.data?.clients || [];
+    const headers = ['Client ID','Name','Email','KYC Status','NDPA Consent','Service','Member Since'];
+    const rows = clients.map(c => [
+      c.clientId || '',
+      `${esc(c.firstName)} ${esc(c.lastName)}`,
+      c.email,
+      c.kycStatus || 'pending',
+      'Yes',
+      c.serviceType || '',
+      new Date(c.createdAt).toLocaleDateString('en-GB'),
+    ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+    const csv = [
+      '"GREEN COURAGE GLOBAL — KYC COMPLIANCE REPORT"',
+      `"Generated: ${new Date().toLocaleDateString('en-GB', {day:'numeric',month:'long',year:'numeric'})}"`,
+      '',
+      headers.join(','),
+      ...rows,
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `gcg-kyc-compliance-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Compliance report downloaded ✓');
+  } catch(err) { showToast('Export failed: ' + err.message); }
+}
+
+loadKYC();
+</script>

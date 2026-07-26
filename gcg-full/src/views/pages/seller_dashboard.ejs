@@ -1,0 +1,455 @@
+<%- include('../partials/portal-header', { title: 'Seller Dashboard', activePage: 'seller' }) %>
+<link rel="stylesheet" href="/css/shop.css?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>">
+<div class="portal-content">
+
+<div class="shop-header">
+  <div>
+    <h1>Seller Dashboard</h1>
+    <p>Manage your product and property listings</p>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="seller-stats" id="seller-stats">
+  <% ['Total Listings','Active','Pending Approval','Total Sales'].forEach(function(label){ %>
+  <div class="stat-card"><div class="stat-card-label"><%= label %></div><div class="stat-card-value skeleton" style="height:32px;width:60px;border-radius:6px;"></div></div>
+  <% }); %>
+</div>
+
+<!-- Tabs -->
+<div class="seller-tabs">
+  <button class="seller-tab active" id="tab-products" onclick="switchSellerTab('products')">💊 My Products</button>
+  <button class="seller-tab" id="tab-properties" onclick="switchSellerTab('properties')">🏠 My Properties</button>
+  <button class="seller-tab" id="tab-add-product" onclick="switchSellerTab('add-product')">+ Add Product</button>
+  <button class="seller-tab" id="tab-add-property" onclick="switchSellerTab('add-property')">+ Add Property</button>
+</div>
+
+<!-- Products list -->
+<div id="panel-products">
+  <div class="dash-card">
+    <div id="products-list" style="min-height:100px;"></div>
+  </div>
+</div>
+
+<!-- Properties list -->
+<div id="panel-properties" style="display:none;">
+  <div class="dash-card">
+    <div id="properties-list" style="min-height:100px;"></div>
+  </div>
+</div>
+
+<!-- Add product form -->
+<div id="panel-add-product" style="display:none;">
+  <div class="dash-card">
+    <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:24px;">Add New Product</h3>
+    <div class="form-grid-2">
+      <div class="form-field form-full"><label class="form-label">Product Name *</label><input class="form-input" id="p-name" placeholder="e.g. Vitamin C 1000mg Tablets"></div>
+      <div class="form-field"><label class="form-label">Category *</label>
+        <select class="form-input" id="p-category">
+          <option value="">Select category</option>
+          <option value="otc">OTC Medicine</option><option value="prescription">Prescription</option>
+          <option value="supplement">Supplement</option><option value="herbal">Herbal</option>
+          <option value="cosmetic">Cosmetic</option><option value="device">Device</option>
+          <option value="baby_care">Baby Care</option><option value="sexual_health">Sexual Health</option>
+        </select>
+      </div>
+      <div class="form-field"><label class="form-label">Unit</label>
+        <select class="form-input" id="p-unit">
+          <option value="pieces">Pieces</option><option value="tablets">Tablets</option>
+          <option value="capsules">Capsules</option><option value="ml">ml</option>
+          <option value="bottles">Bottles</option><option value="packs">Packs</option>
+          <option value="tubes">Tubes</option><option value="sachets">Sachets</option>
+        </select>
+      </div>
+      <div class="form-field"><label class="form-label">Price (₦) *</label><input class="form-input" id="p-price" type="number" min="0" placeholder="0"></div>
+      <div class="form-field"><label class="form-label">Discount Price (₦)</label><input class="form-input" id="p-discount" type="number" min="0" placeholder="Leave blank if none"></div>
+      <div class="form-field"><label class="form-label">Stock Quantity *</label><input class="form-input" id="p-stock" type="number" min="0" placeholder="0"></div>
+      <div class="form-field"><label class="form-label">Manufacturer</label><input class="form-input" id="p-mfr" placeholder="Manufacturer name"></div>
+      <div class="form-field"><label class="form-label">NAFDAC Number</label><input class="form-input" id="p-nafdac" placeholder="e.g. A7-0234"></div>
+      <div class="form-field"><label class="form-label">Dosage</label><input class="form-input" id="p-dosage" placeholder="e.g. 500mg twice daily"></div>
+      <div class="form-field form-full">
+        <label class="form-label">Product Images (up to 10)</label>
+        <div class="img-upload-zone" id="p-img-zone" onclick="document.getElementById('p-img-input').click()"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleImageDrop(event,'p-img-zone','p-img-input','product')">
+          <svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:var(--border-mid);fill:none;stroke-width:1;margin-bottom:8px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>
+          <p style="font-size:13.5px;color:var(--mid);margin:0">Drag &amp; drop images here, or click to browse</p>
+          <p style="font-size:12px;color:var(--light);margin:4px 0 0">JPG, PNG, WebP — up to 5MB each, 10 images max</p>
+        </div>
+        <input type="file" id="p-img-input" accept="image/*" multiple style="display:none"
+          onchange="handleImageSelect(this,'p-img-zone','product')">
+        <div id="p-img-previews" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
+        <input type="hidden" id="p-thumbnail">
+        <input type="hidden" id="p-images">
+      </div>
+      <div class="form-field form-full"><label class="form-label">Short Description</label><input class="form-input" id="p-short-desc" placeholder="One-line summary (max 300 chars)"></div>
+      <div class="form-field form-full"><label class="form-label">Full Description *</label><textarea class="form-input" id="p-description" rows="4" placeholder="Detailed description, usage instructions…" style="resize:vertical;"></textarea></div>
+      <div class="form-field form-full"><label class="form-label">Side Effects</label><textarea class="form-input" id="p-side-effects" rows="2" placeholder="Known side effects…" style="resize:vertical;"></textarea></div>
+      <div class="form-field form-full"><label class="form-label">Ingredients</label><textarea class="form-input" id="p-ingredients" rows="2" placeholder="Active ingredients…" style="resize:vertical;"></textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:24px;">
+      <button class="btn-add-cart" style="max-width:200px;" onclick="submitProduct()">Submit for Review</button>
+      <button class="btn-remove" onclick="switchSellerTab('products')">Cancel</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--light);margin-top:10px;">Products are reviewed by our team before going live (usually within 24 hours).</p>
+  </div>
+</div>
+
+<!-- Add property form -->
+<div id="panel-add-property" style="display:none;">
+  <div class="dash-card">
+    <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:24px;">Add Property Listing</h3>
+    <div class="form-grid-2">
+      <div class="form-field form-full"><label class="form-label">Property Title *</label><input class="form-input" id="pr-title" placeholder="e.g. 4-Bedroom Duplex in Lekki Phase 1"></div>
+      <div class="form-field"><label class="form-label">Property Type *</label>
+        <select class="form-input" id="pr-type">
+          <option value="residential">Residential</option><option value="commercial">Commercial</option>
+          <option value="land">Land</option><option value="shortlet">Short-Let</option><option value="industrial">Industrial</option>
+        </select>
+      </div>
+      <div class="form-field"><label class="form-label">Listing Type *</label>
+        <select class="form-input" id="pr-listing-type">
+          <option value="sale">For Sale</option><option value="rent">For Rent</option>
+          <option value="shortlet">Short-Let</option><option value="lease">Lease</option>
+        </select>
+      </div>
+      <div class="form-field"><label class="form-label">Price (₦) *</label><input class="form-input" id="pr-price" type="number" min="0" placeholder="0"></div>
+      <div class="form-field"><label class="form-label">Deposit Amount (₦)</label><input class="form-input" id="pr-deposit" type="number" min="0" placeholder="Leave blank for 10% of price"></div>
+      <div class="form-field"><label class="form-label">Bedrooms</label><input class="form-input" id="pr-beds" type="number" min="0" value="0"></div>
+      <div class="form-field"><label class="form-label">Bathrooms</label><input class="form-input" id="pr-baths" type="number" min="0" value="0"></div>
+      <div class="form-field"><label class="form-label">Area (m²)</label><input class="form-input" id="pr-area" type="number" min="0" placeholder="0"></div>
+      <div class="form-field"><label class="form-label">City *</label><input class="form-input" id="pr-city" placeholder="e.g. Lagos"></div>
+      <div class="form-field"><label class="form-label">State *</label>
+        <select class="form-input" id="pr-state">
+          <option value="">Select state</option>
+          <option>Abia</option><option>Abuja-FCT</option><option>Akwa Ibom</option><option>Anambra</option>
+          <option>Delta</option><option>Edo</option><option>Enugu</option><option>Imo</option>
+          <option>Kaduna</option><option>Kano</option><option>Lagos</option><option>Ogun</option>
+          <option>Oyo</option><option>Rivers</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-field form-full"><label class="form-label">Street Address</label><input class="form-input" id="pr-address" placeholder="House number, street name"></div>
+      <div class="form-field form-full">
+        <label class="form-label">Property Images (up to 10)</label>
+        <div class="img-upload-zone" id="pr-img-zone" onclick="document.getElementById('pr-img-input').click()"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleImageDrop(event,'pr-img-zone','pr-img-input','property')">
+          <svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:var(--border-mid);fill:none;stroke-width:1;margin-bottom:8px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>
+          <p style="font-size:13.5px;color:var(--mid);margin:0">Drag &amp; drop images here, or click to browse</p>
+          <p style="font-size:12px;color:var(--light);margin:4px 0 0">JPG, PNG, WebP — up to 5MB each, 10 images max</p>
+        </div>
+        <input type="file" id="pr-img-input" accept="image/*" multiple style="display:none"
+          onchange="handleImageSelect(this,'pr-img-zone','property')">
+        <div id="pr-img-previews" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
+        <input type="hidden" id="pr-thumbnail">
+        <input type="hidden" id="pr-images">
+      </div>
+      <div class="form-field"><label class="form-label">Contact Name</label><input class="form-input" id="pr-contact-name" placeholder="Agent or owner name"></div>
+      <div class="form-field"><label class="form-label">Contact Phone</label><input class="form-input" id="pr-contact-phone" placeholder="+234…"></div>
+      <div class="form-field form-full"><label class="form-label">Description *</label><textarea class="form-input" id="pr-desc" rows="5" placeholder="Describe the property in detail…" style="resize:vertical;"></textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:24px;">
+      <button class="btn-add-cart" style="max-width:200px;" onclick="submitProperty()">Submit for Review</button>
+      <button class="btn-remove" onclick="switchSellerTab('properties')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /.portal-content -->
+<%- include('../partials/portal-footer') %>
+<script>
+function switchSellerTab(name) {
+  ['products','properties','add-product','add-property'].forEach(t => {
+    document.getElementById(`panel-${t}`).style.display = t === name ? '' : 'none';
+    document.getElementById(`tab-${t}`).classList.toggle('active', t === name);
+  });
+  if (name === 'products')   loadMyProducts();
+  if (name === 'properties') loadMyProperties();
+}
+
+// ── Load my products ──
+async function loadMyProducts() {
+  document.getElementById('products-list').innerHTML = '<div class="skeleton" style="height:80px;border-radius:10px;margin-bottom:10px;"></div>'.repeat(3);
+  try {
+    const data = await GCG._fetch('/products/seller/mine');
+    const { products } = data.data;
+    if (!products.length) {
+      document.getElementById('products-list').innerHTML = `<div class="upload-card" onclick="switchSellerTab('add-product')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><h3>No products yet</h3><p>Click to add your first product</p></div>`;
+      return;
+    }
+    document.getElementById('products-list').innerHTML = products.map(p => `
+      <div class="listing-row">
+        <div class="listing-img">${p.thumbnail ? `<img src="${p.thumbnail}" alt="">` : '<div style="width:100%;height:100%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:24px">💊</div>'}</div>
+        <div class="listing-info"><h5>${esc(p.name)}</h5><span>${p.category} · Stock: ${p.stock} · ${p.isApproved ? '✅ Approved' : '⏳ Pending'}</span></div>
+        <div class="listing-price">₦${(p.discountPrice && p.discountPrice < p.price ? p.discountPrice : p.price).toLocaleString('en-NG')}</div>
+        <div class="listing-actions">
+          <button class="btn-edit" onclick="location.href='/shop/product/${p._id}'">View</button>
+          <button class="btn-edit" style="color:var(--light);border-color:var(--border)" onclick="toggleListing('product','${p._id}',${!p.isActive})">${p.isActive ? 'Deactivate' : 'Activate'}</button>
+        </div>
+      </div>`).join('');
+    updateStats(products, 'product');
+  } catch (err) {
+    document.getElementById('products-list').innerHTML = `<p style="color:var(--light);padding:20px">${err.message}</p>`;
+  }
+}
+
+// ── Load my properties ──
+async function loadMyProperties() {
+  document.getElementById('properties-list').innerHTML = '<div class="skeleton" style="height:80px;border-radius:10px;margin-bottom:10px;"></div>'.repeat(3);
+  try {
+    const data = await GCG._fetch('/properties/seller/mine');
+    const { properties } = data.data;
+    if (!properties.length) {
+      document.getElementById('properties-list').innerHTML = `<div class="upload-card" onclick="switchSellerTab('add-property')"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V21H3V9.5z"/></svg><h3>No properties yet</h3><p>Click to list your first property</p></div>`;
+      return;
+    }
+    document.getElementById('properties-list').innerHTML = properties.map(p => `
+      <div class="listing-row">
+        <div class="listing-img">${p.thumbnail ? `<img src="${p.thumbnail}" alt="">` : '<div style="width:100%;height:100%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:24px">🏠</div>'}</div>
+        <div class="listing-info"><h5>${esc(p.title)}</h5><span>${p.location?.city}, ${p.location?.state} · ${p.isApproved ? '✅ Approved' : '⏳ Pending'} · ${p.status}</span></div>
+        <div class="listing-price">₦${p.price.toLocaleString('en-NG')}</div>
+        <div class="listing-actions">
+          <button class="btn-edit" onclick="location.href='/estate/property/${p._id}'">View</button>
+        </div>
+      </div>`).join('');
+    updateStats(properties, 'property');
+  } catch (err) {
+    document.getElementById('properties-list').innerHTML = `<p style="color:var(--light);padding:20px">${err.message}</p>`;
+  }
+}
+
+function updateStats(items, type) {
+  const stats = document.getElementById('seller-stats');
+  const total    = items.length;
+  const active   = items.filter(i => i.isActive).length;
+  const pending  = items.filter(i => !i.isApproved).length;
+  stats.innerHTML = [
+    ['Total Listings', total],
+    ['Active', active],
+    ['Pending', pending],
+    [type === 'product' ? 'Total Sold' : 'Views', type === 'product' ? (items||[]).reduce((s,i)=>s+(i.totalSold||0),0) : (items||[]).reduce((s,i)=>s+(i.views||0),0)],
+  ].map(([label, val]) => `
+    <div class="stat-card">
+      <div class="stat-card-label">${label}</div>
+      <div class="stat-card-value">${val}</div>
+    </div>`).join('');
+}
+
+async function toggleListing(resourceType, id, activate) {
+  try {
+    await GCG._fetch(`/${resourceType === 'product' ? 'products' : 'properties'}/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: activate }),
+    });
+    showToast(`Listing ${activate ? 'activated' : 'deactivated'}`);
+    if (resourceType === 'product') loadMyProducts();
+    else loadMyProperties();
+  } catch (err) { showToast(err.message); }
+}
+
+// ── Submit product ──
+async function submitProduct() {
+  const name        = document.getElementById('p-name').value.trim();
+  const category    = document.getElementById('p-category').value;
+  const price       = +document.getElementById('p-price').value;
+  const description = document.getElementById('p-description').value.trim();
+  const stock       = +document.getElementById('p-stock').value;
+
+  if (!name || !category || !price || !description || !stock) {
+    showToast('Please fill in all required fields'); return;
+  }
+
+  const thumbnailEl = document.getElementById('p-thumbnail');
+  const imagesEl    = document.getElementById('p-images');
+  const pendingFiles = _pendingFiles['p-img-input'];
+
+  // Upload images first if any are staged
+  if (pendingFiles && pendingFiles.length > 0) {
+    const uploadBtn = document.querySelector('#panel-add-product .btn-add-cart');
+    uploadBtn.textContent = 'Uploading images…';
+    uploadBtn.disabled = true;
+    try {
+      const result = await GCG.ImageAPI.upload(pendingFiles, 'product');
+      thumbnailEl.value = result.data.thumbnail || '';
+      imagesEl.value    = JSON.stringify(result.data.urls || []);
+    } catch (err) {
+      showToast('Image upload failed: ' + err.message);
+      uploadBtn.textContent = 'Submit for Review';
+      uploadBtn.disabled = false;
+      return;
+    }
+    uploadBtn.textContent = 'Submit for Review';
+    uploadBtn.disabled = false;
+  }
+
+  const body = {
+    name,
+    category,
+    unit:        document.getElementById('p-unit').value,
+    price,
+    discountPrice: +document.getElementById('p-discount').value || undefined,
+    stock,
+    manufacturer: document.getElementById('p-mfr').value.trim(),
+    nafdacNo:     document.getElementById('p-nafdac').value.trim(),
+    dosage:       document.getElementById('p-dosage').value.trim(),
+    thumbnail:    thumbnailEl.value || undefined,
+    images:       imagesEl.value ? JSON.parse(imagesEl.value) : [],
+    shortDesc:    document.getElementById('p-short-desc').value.trim(),
+    description,
+    sideEffects:  document.getElementById('p-side-effects').value.trim(),
+    ingredients:  document.getElementById('p-ingredients').value.trim(),
+  };
+
+  try {
+    await GCG._fetch('/products', { method: 'POST', body: JSON.stringify(body) });
+    showToast('Product submitted for review!');
+    _pendingFiles['p-img-input'] = null;
+    switchSellerTab('products');
+  } catch (err) { showToast(err.message); }
+}
+
+// ── Submit property ──
+async function submitProperty() {
+  const title       = document.getElementById('pr-title').value.trim();
+  const price       = +document.getElementById('pr-price').value;
+  const city        = document.getElementById('pr-city').value.trim();
+  const state       = document.getElementById('pr-state').value;
+  const description = document.getElementById('pr-desc').value.trim();
+
+  if (!title || !price || !city || !state || !description) {
+    showToast('Please fill in all required fields'); return;
+  }
+
+  const thumbnailEl = document.getElementById('pr-thumbnail');
+  const imagesEl    = document.getElementById('pr-images');
+  const pendingFiles = _pendingFiles['pr-img-input'];
+
+  // Upload images first if any are staged
+  if (pendingFiles && pendingFiles.length > 0) {
+    const uploadBtn = document.querySelector('#panel-add-property .btn-add-cart');
+    uploadBtn.textContent = 'Uploading images…';
+    uploadBtn.disabled = true;
+    try {
+      const result = await GCG.ImageAPI.upload(pendingFiles, 'property');
+      thumbnailEl.value = result.data.thumbnail || '';
+      imagesEl.value    = JSON.stringify(result.data.urls || []);
+    } catch (err) {
+      showToast('Image upload failed: ' + err.message);
+      uploadBtn.textContent = 'Submit for Review';
+      uploadBtn.disabled = false;
+      return;
+    }
+    uploadBtn.textContent = 'Submit for Review';
+    uploadBtn.disabled = false;
+  }
+
+  const body = {
+    title,
+    type:         document.getElementById('pr-type').value,
+    listingType:  document.getElementById('pr-listing-type').value,
+    price,
+    depositAmount: +document.getElementById('pr-deposit').value || undefined,
+    bedrooms:     +document.getElementById('pr-beds').value,
+    bathrooms:    +document.getElementById('pr-baths').value,
+    areaSqm:      +document.getElementById('pr-area').value || undefined,
+    location:     { city, state, address: document.getElementById('pr-address').value.trim() },
+    thumbnail:    thumbnailEl.value || undefined,
+    images:       imagesEl.value ? JSON.parse(imagesEl.value) : [],
+    contactName:  document.getElementById('pr-contact-name').value.trim(),
+    contactPhone: document.getElementById('pr-contact-phone').value.trim(),
+    description,
+  };
+
+  try {
+    await GCG._fetch('/properties', { method: 'POST', body: JSON.stringify(body) });
+    showToast('Property submitted for review!');
+    _pendingFiles['pr-img-input'] = null;
+    switchSellerTab('properties');
+  } catch (err) { showToast(err.message); }
+}
+
+loadMyProducts();
+
+// ═══════════════════════════════════════
+// IMAGE UPLOAD — drag-drop + preview
+// ═══════════════════════════════════════
+
+// Staged files per input id — actual upload happens on form submit
+const _pendingFiles = {};
+
+function handleImageSelect(input, zoneId, entityType) {
+  if (!input.files || !input.files.length) return;
+  _pendingFiles[input.id] = input.files;
+  renderPreviews(input.id, zoneId, input.files);
+}
+
+function handleImageDrop(event, zoneId, inputId, entityType) {
+  event.preventDefault();
+  document.getElementById(zoneId).classList.remove('drag-over');
+  const files = event.dataTransfer.files;
+  if (!files.length) return;
+  const dt = new DataTransfer();
+  Array.from(files).forEach(f => { if (f.type.startsWith('image/')) dt.items.add(f); });
+  const input = document.getElementById(inputId);
+  input.files = dt.files;
+  _pendingFiles[inputId] = dt.files;
+  renderPreviews(inputId, zoneId, dt.files);
+}
+
+function renderPreviews(inputId, zoneId, files) {
+  const prefix      = inputId.startsWith('p-') ? 'p' : 'pr';
+  const previewWrap = document.getElementById(`${prefix}-img-previews`);
+  const zone        = document.getElementById(zoneId);
+  previewWrap.innerHTML = '';
+
+  Array.from(files).forEach((file, i) => {
+    if (!file.type.startsWith('image/')) return;
+    const url  = URL.createObjectURL(file);
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;width:80px;height:80px;flex-shrink:0;';
+
+    const img = document.createElement('img');
+    img.src   = url;
+    img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:10px;border:2px solid var(--border-mid);display:block;';
+
+    const del = document.createElement('button');
+    del.innerHTML = '×';
+    del.title = 'Remove';
+    del.style.cssText = 'position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--forest);color:var(--gold);border:none;cursor:pointer;font-size:14px;line-height:20px;text-align:center;padding:0;';
+    del.onclick = (e) => {
+      e.stopPropagation();
+      const allFiles = Array.from(_pendingFiles[inputId] || []);
+      const dt2 = new DataTransfer();
+      allFiles.filter((_, idx) => idx !== i).forEach(f => dt2.items.add(f));
+      const inp = document.getElementById(inputId);
+      inp.files = dt2.files;
+      _pendingFiles[inputId] = dt2.files.length ? dt2.files : null;
+      renderPreviews(inputId, zoneId, dt2.files);
+    };
+
+    if (i === 0) {
+      const badge = document.createElement('span');
+      badge.textContent = 'Cover';
+      badge.style.cssText = 'position:absolute;bottom:3px;left:3px;background:var(--forest);color:var(--gold);font-size:9px;font-weight:600;padding:2px 5px;border-radius:4px;';
+      wrap.appendChild(badge);
+    }
+
+    wrap.appendChild(img);
+    wrap.appendChild(del);
+    previewWrap.appendChild(wrap);
+  });
+
+  if (Array.from(files).length > 0) {
+    zone.style.padding = '10px 20px';
+    zone.innerHTML = `<p style="font-size:13px;color:var(--sage);margin:0">✓ ${Array.from(files).length} image${Array.from(files).length>1?'s':''} ready — first image will be the cover photo. Click to add more.</p>`;
+    zone.onclick = () => document.getElementById(inputId).click();
+  } else {
+    // reset zone back to original state
+    zone.innerHTML = `<svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:var(--border-mid);fill:none;stroke-width:1;margin-bottom:8px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg><p style="font-size:13.5px;color:var(--mid);margin:0">Drag &amp; drop images here, or click to browse</p><p style="font-size:12px;color:var(--light);margin:4px 0 0">JPG, PNG, WebP — up to 5MB each, 10 images max</p>`;
+    zone.style.padding = '';
+    zone.onclick = () => document.getElementById(inputId).click();
+  }
+}
+</script>

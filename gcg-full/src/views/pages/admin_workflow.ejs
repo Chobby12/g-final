@@ -1,0 +1,230 @@
+<%- include('../partials/admin-header', { title: 'Will Workflow', activePage: 'workflow' }) %>
+
+<div class="a-page-header">
+  <div>
+    <h2 class="a-page-title">Will Workflow</h2>
+    <p class="a-page-sub">Pipeline view of all active estate cases</p>
+  </div>
+  <div class="a-page-actions">
+    <button class="a-btn a-btn-ghost a-btn-sm" onclick="loadWorkflow()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="a-stats-grid" style="margin-bottom:20px" id="workflow-stats">
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon gold"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><div class="a-stat-value" id="ws-total">—</div><div class="a-stat-label">Total Wills</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon blue"><svg viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg></div><div class="a-stat-value" id="ws-inprogress">—</div><div class="a-stat-label">In Progress</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon mint"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div><div class="a-stat-value" id="ws-executed">—</div><div class="a-stat-label">Executed</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="a-stat-value" id="ws-awaiting">—</div><div class="a-stat-label">Awaiting Signature</div></div></div>
+</div>
+
+<!-- Kanban -->
+<div class="a-kanban" id="kanban-board">
+  <% ['Draft','In Review','Approved','Awaiting Signature','Executed'].forEach(function(col){ %>
+  <div class="a-kanban-col">
+    <div class="a-kanban-col-header">
+      <span class="a-kanban-col-label"><div class="a-kanban-dot" style="background:#6b7c6e"></div><%= col %></span>
+      <span class="a-kanban-count">—</span>
+    </div>
+    <div class="a-kanban-body"><div class="a-skeleton" style="height:60px;border-radius:8px"></div></div>
+  </div>
+  <% }); %>
+</div>
+
+<!-- Will status modal -->
+<div id="will-modal" class="a-modal-overlay" style="display:none" onclick="if(event.target===this)closeWillModal()">
+  <div class="a-modal" style="max-width:680px;width:100%">
+    <div class="a-modal-header">
+      <span class="a-modal-title">Update Will Status</span>
+      <button class="a-modal-close" onclick="closeWillModal()">×</button>
+    </div>
+    <div class="a-modal-body" style="display:flex;flex-direction:column;gap:16px;">
+      <div style="font-size:13.5px;color:var(--a-light)">Client: <strong id="wm-client" style="color:var(--a-cream)"></strong></div>
+
+      <!-- Client questionnaire — everything the legal team needs to draft -->
+      <div id="wm-details" style="background:var(--a-surface2);border:1px solid var(--a-border);border-radius:10px;padding:14px 16px;font-size:12.5px;line-height:1.9;color:var(--a-light);max-height:260px;overflow-y:auto;">
+        <div style="text-align:center;padding:10px;"><div class="a-spinner" style="margin:auto"></div></div>
+      </div>
+
+      <!-- Existing draft versions -->
+      <div id="wm-versions"></div>
+      <div class="a-form-group">
+        <label class="a-form-label">New Status</label>
+        <select class="a-form-input" id="wm-status">
+          <option value="draft">Draft</option>
+          <option value="submitted">Submitted</option>
+          <option value="review">Under Review</option>
+          <option value="approved">Approved</option>
+          <option value="awaiting_signature">Awaiting Signature</option>
+          <option value="executed">Executed</option>
+          <option value="amended">Amended</option>
+          <option value="revoked">Revoked</option>
+        </select>
+      </div>
+      <div class="a-form-group">
+        <label class="a-form-label">Internal Note (optional)</label>
+        <input class="a-form-input" id="wm-note" placeholder="e.g. Waiting for witness signature">
+      </div>
+      <div id="wm-msg" style="display:none"></div>
+    </div>
+    <div class="a-modal-footer">
+      <button class="a-btn a-btn-ghost" onclick="closeWillModal()">Cancel</button>
+      <button class="a-btn a-btn-primary" id="wm-btn" onclick="updateWillStatus()">Update Status</button>
+    </div>
+    <div style="padding:14px 24px;border-top:1px solid var(--a-border);">
+      <div style="font-size:12.5px;font-weight:600;color:var(--a-ink);margin-bottom:8px;">Upload Drafted Will (versioned — old drafts are kept)</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="file" id="wm-draft-file" accept=".pdf,.doc,.docx" style="font-size:12px;flex:1;min-width:160px;">
+        <input type="text" id="wm-draft-notes" class="a-form-input" placeholder="Notes for the client (optional)" style="flex:2;min-width:180px;padding:8px 12px;font-size:12.5px;">
+        <button class="a-btn a-btn-ghost a-btn-sm" id="wm-draft-btn" onclick="uploadWillDraft()">Upload Draft</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/admin-footer') %>
+<script>
+const STAGE_COLORS = { draft:'#6b7c6e', review:'#4a8cc9', approved:'#d4a336', awaiting_signature:'#c9a84c', executed:'#4ab87a' };
+const STAGE_IDS    = ['draft','review','approved','awaiting_signature','executed'];
+const STAGE_LABELS = { draft:'Draft', review:'In Review', approved:'Approved', awaiting_signature:'Awaiting Signature', executed:'Executed' };
+
+async function loadWorkflow() {
+  try {
+    const data = await GCG._fetch('/wills?limit=100&sort=-updatedAt');
+    const wills = data.data?.wills || [];
+
+    // Group by status
+    const grouped = {};
+    STAGE_IDS.forEach(s => grouped[s] = []);
+    wills.forEach(w => { if (grouped[w.status]) grouped[w.status].push(w); });
+
+    // Stats
+    document.getElementById('ws-total').textContent = wills.length;
+    document.getElementById('ws-inprogress').textContent = wills.filter(w => ['draft','review','approved'].includes(w.status)).length;
+    document.getElementById('ws-executed').textContent = grouped.executed.length;
+    document.getElementById('ws-awaiting').textContent = grouped.awaiting_signature.length;
+
+    // Rebuild kanban
+    const board = document.getElementById('kanban-board');
+    board.innerHTML = STAGE_IDS.map(id => `
+      <div class="a-kanban-col">
+        <div class="a-kanban-col-header">
+          <span class="a-kanban-col-label"><div class="a-kanban-dot" style="background:${STAGE_COLORS[id]}"></div>${STAGE_LABELS[id]}</span>
+          <span class="a-kanban-count">${grouped[id].length}</span>
+        </div>
+        <div class="a-kanban-body">
+          ${grouped[id].length ? grouped[id].slice(0,5).map(w => `
+            <div class="a-kanban-card" onclick="openWillModal('${w._id}','${w.status}','${esc(w.client?.firstName||'Client')} ${esc(w.client?.lastName||'')}','${esc(w.client?.clientId||'')}')">
+              <div class="a-kanban-card-name">${esc(w.client?.firstName || 'Client')} ${esc(w.client?.lastName || '')}</div>
+              <div class="a-kanban-card-id">${esc(w.client?.clientId || w._id.slice(-8))}</div>
+              ${w.willType ? `<div style="font-size:11px;color:var(--a-mid);margin-bottom:8px">${w.willType.replace(/_/g,' ')}</div>` : ''}
+              <div class="a-kanban-card-footer">
+                <span class="a-kanban-card-date">${new Date(w.updatedAt).toLocaleDateString('en-NG',{day:'2-digit',month:'short'})}</span>
+                <span style="font-size:10px;background:rgba(74,124,84,0.15);color:var(--a-sage);padding:2px 8px;border-radius:20px">Update →</span>
+              </div>
+            </div>`).join('') + (grouped[id].length > 5 ? `<div style="text-align:center;font-size:12px;color:var(--a-mid);padding:8px">+${grouped[id].length-5} more</div>` : '')
+          : '<div style="font-size:12px;color:var(--a-muted);text-align:center;padding:16px">Empty</div>'}
+        </div>
+      </div>`).join('');
+
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ── Will status modal ──
+let _currentWillId = null;
+function openWillModal(willId, currentStatus, clientName, clientId) {
+  loadWillDetails(willId);
+  _currentWillId = willId;
+  document.getElementById('wm-client').textContent   = clientName + (clientId ? ` (${esc(clientId)})` : '');
+  document.getElementById('wm-status').value         = currentStatus;
+  document.getElementById('wm-note').value           = '';
+  document.getElementById('wm-msg').style.display    = 'none';
+  document.getElementById('will-modal').style.display = 'flex';
+}
+function closeWillModal() {
+  document.getElementById('will-modal').style.display = 'none';
+  _currentWillId = null;
+}
+async function loadWillDetails(willId) {
+  const box = document.getElementById('wm-details');
+  const vbox = document.getElementById('wm-versions');
+  try {
+    const { data } = await GCG._fetch('/wills/' + willId);
+    const w = data.will || data;
+    const cl = w.client || {};
+    const esc = s => String(s ?? '').replace(/[<>&]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[ch]));
+    const naira = n => '₦' + (n || 0).toLocaleString('en-NG');
+    const assets = w.assets || [];
+    const benefs = (w.beneficiaries || []).filter(b => !b.isContingent);
+    const conting = (w.beneficiaries || []).filter(b => b.isContingent);
+    const ex = w.executor || {};
+    box.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;">
+        <div><span style="color:var(--a-mid)">Client ID</span><br><strong style="color:var(--a-cream)">${esc(cl.clientId || '—')}</strong></div>
+        <div><span style="color:var(--a-mid)">Email</span><br><strong style="color:var(--a-cream)">${esc(cl.email || '—')}</strong></div>
+      </div>
+      <div style="margin-top:10px;"><span style="color:var(--a-mid)">Assets (${assets.length})</span><br>
+        ${assets.length ? assets.map(a => `• ${esc(a.description)}${a.estimatedValue ? ' — ' + naira(a.estimatedValue) : ''}${a.ownershipType ? ' <em>(' + a.ownershipType + ')</em>' : ''}`).join('<br>') : '<em>None declared</em>'}</div>
+      <div style="margin-top:10px;"><span style="color:var(--a-mid)">Beneficiaries (${benefs.length})</span><br>
+        ${benefs.length ? benefs.map(b => `• ${esc(b.firstName)} ${esc(b.lastName)} (${esc(b.relationship)}) — <strong style="color:var(--a-cream)">${b.allocationPct}%</strong>`).join('<br>') : '<em>None declared</em>'}
+        ${conting.length ? '<br><span style="color:var(--a-mid)">Contingent:</span> ' + conting.map(b => esc(b.firstName + ' ' + b.lastName)).join(', ') : ''}</div>
+      <div style="margin-top:10px;"><span style="color:var(--a-mid)">Executor</span><br>
+        ${ex.type === 'personal' ? `• ${esc(ex.firstName)} ${esc(ex.lastName)} (${esc(ex.relationship || 'personal')}) · ${esc(ex.email || '')} ${esc(ex.phone || '')}` : '• Green Courage Global — Professional Executor'}</div>
+      ${w.declarationSignedAt ? `<div style="margin-top:10px;"><span style="color:var(--a-mid)">Declarations signed</span> ${new Date(w.declarationSignedAt).toLocaleDateString('en-NG')}</div>` : ''}`;
+    const versions = w.versions || [];
+    vbox.innerHTML = versions.length ? `
+      <div style="font-size:12px;font-weight:600;color:var(--a-ink);margin-bottom:6px;">Draft Versions (${versions.length})</div>
+      ${versions.slice().reverse().map(v => `
+        <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--a-border);font-size:12.5px;">
+          <strong style="color:var(--a-cream)">v${v.version}</strong>
+          <span style="flex:1;color:var(--a-light)">${new Date(v.createdAt).toLocaleDateString('en-NG')}${v.notes ? ' — ' + esc(v.notes) : ''}</span>
+          ${v.draftUrl ? `<button class="a-btn a-btn-ghost a-btn-sm" onclick="window.open('/api/v1/wills/${w._id}/draft/${v.version}/file','_blank')">View</button>` : ''}
+        </div>`).join('')}` : '';
+  } catch (e) {
+    box.innerHTML = '<div style="color:var(--a-red);font-size:12.5px">' + e.message + '</div>';
+  }
+}
+
+async function uploadWillDraft() {
+  const fileEl = document.getElementById('wm-draft-file');
+  const file = fileEl.files[0];
+  if (!file) { showToast('Choose the drafted will file first'); return; }
+  const btn = document.getElementById('wm-draft-btn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('notes', document.getElementById('wm-draft-notes').value.trim());
+    const res = await fetch('/api/v1/wills/' + _currentWillId + '/draft', { method:'POST', credentials:'include', body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Upload failed');
+    showToast(data.message || 'Draft uploaded — client notified ✓');
+    fileEl.value = ''; document.getElementById('wm-draft-notes').value = '';
+  } catch(e) { showToast(e.message); }
+  btn.disabled = false; btn.textContent = 'Upload Draft';
+}
+
+async function updateWillStatus() {
+  const status = document.getElementById('wm-status').value;
+  const note   = document.getElementById('wm-note').value.trim();
+  const msg    = document.getElementById('wm-msg');
+  const btn    = document.getElementById('wm-btn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await GCG._fetch(`/wills/${_currentWillId}/status`, {
+      method: 'PATCH', body: JSON.stringify({ status, note }),
+    });
+    msg.style.cssText = 'display:block;background:rgba(74,124,84,0.15);color:var(--a-sage);padding:10px 14px;border-radius:8px;font-size:13px;';
+    msg.textContent = '✓ Status updated to: ' + status.replace(/_/g,' ');
+    setTimeout(() => { closeWillModal(); loadWorkflow(); }, 1000);
+  } catch(err) {
+    msg.style.cssText = 'display:block;background:rgba(185,28,28,0.1);color:var(--a-red);padding:10px 14px;border-radius:8px;font-size:13px;';
+    msg.textContent = '✗ ' + err.message;
+  }
+  btn.disabled = false; btn.textContent = 'Update Status';
+}
+
+loadWorkflow();
+</script>

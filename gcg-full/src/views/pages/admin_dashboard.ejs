@@ -1,0 +1,224 @@
+<%- include('../partials/admin-header', { title: 'Dashboard', activePage: 'dashboard' }) %>
+
+<div class="a-page-header">
+  <div>
+    <h2 class="a-page-title">Dashboard</h2>
+    <p class="a-page-sub" id="today-date">Live overview</p>
+  </div>
+  <div class="a-page-actions">
+    <button class="a-btn a-btn-ghost a-btn-sm" onclick="exportReport()">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <a href="/admin/clients" class="a-btn a-btn-primary a-btn-sm">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Client
+    </a>
+  </div>
+</div>
+
+<!-- Stats row -->
+<div class="a-stats-grid" id="stats-row">
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon green"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div><div class="a-stat-value" id="stat-clients">—</div><div class="a-stat-label">Total Clients</div><div class="a-stat-sub" id="stat-clients-sub"></div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon gold"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><div class="a-stat-value" id="stat-wills">—</div><div class="a-stat-label">Wills In Progress</div><div class="a-stat-sub" id="stat-wills-sub"></div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon red"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="a-stat-value" id="stat-kyc">—</div><div class="a-stat-label">KYC Pending</div><div class="a-stat-sub">Requires review</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon mint"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><div class="a-stat-value" id="stat-revenue">—</div><div class="a-stat-label">Order Revenue</div><div class="a-stat-sub">Paid orders total</div></div></div>
+</div>
+
+<!-- Will Workflow pipeline -->
+<div class="a-card" style="margin-bottom:24px;">
+  <div class="a-card-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <div><div class="a-card-title">Will Workflow</div><div class="a-card-sub">Cases by stage — click to open the workflow board</div></div>
+    <a href="/admin/workflow" class="a-btn a-btn-ghost" style="text-decoration:none;">Open Workflow →</a>
+  </div>
+  <div id="will-pipeline" style="display:flex;gap:10px;flex-wrap:wrap;padding:16px;">
+    <div style="padding:12px;color:var(--a-light,#8a9490);font-size:13px;">Loading…</div>
+  </div>
+
+  <!-- Recent drafted wills — visible without opening the workflow modal -->
+  <div class="a-card" style="margin-top:14px;">
+    <div class="a-card-header"><div class="a-card-title">Recent Drafted Wills</div>
+      <a href="/admin/workflow" style="font-size:12px;color:var(--a-mid);text-decoration:none;">Open workflow →</a></div>
+    <div id="recent-drafts" style="padding:6px 16px 14px;">
+      <div style="padding:14px;color:var(--a-mid);font-size:12.5px;">Loading…</div>
+    </div>
+  </div>
+</div>
+
+<div class="a-grid-2">
+  <!-- Recent clients -->
+  <div class="a-card">
+    <div class="a-card-header">
+      <div><div class="a-card-title">Recent Clients</div></div>
+      <a href="/admin/clients" class="a-card-action">View All →</a>
+    </div>
+    <div id="recent-clients-table"><div style="padding:20px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div></div>
+  </div>
+
+  <!-- Right column -->
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <!-- KYC Alerts -->
+    <div class="a-card">
+      <div class="a-card-header">
+        <div class="a-card-title">KYC Alerts</div>
+        <a href="/admin/kyc" class="a-card-action">Review All →</a>
+      </div>
+      <div id="kyc-alerts"><div style="padding:20px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div></div>
+    </div>
+
+    <!-- Pending approvals -->
+    <div class="a-card">
+      <div class="a-card-header">
+        <div class="a-card-title">Pending Approvals</div>
+        <a href="/admin/shop" class="a-card-action">Marketplace →</a>
+      </div>
+      <div id="pending-approvals"><div style="padding:20px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent orders -->
+<div class="a-card" style="margin-top:14px;">
+  <div class="a-card-header">
+    <div><div class="a-card-title">Recent Orders</div><div class="a-card-sub">Latest product purchases & property deposits</div></div>
+    <a href="/admin/shop" class="a-card-action">All Orders →</a>
+  </div>
+  <div id="recent-orders"><div style="padding:20px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div></div>
+</div>
+
+<%- include('../partials/admin-footer') %>
+<script>
+document.getElementById('today-date').textContent =
+  'Live overview — ' + new Date().toLocaleDateString('en-NG', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+async function loadDashboard() {
+  try {
+    const [clientsRes, willsRes, kycRes, ordersRes, pendingProd, pendingProp] = await Promise.allSettled([
+      GCG._fetch('/clients?limit=5&sort=-createdAt'),
+      GCG._fetch('/wills?limit=100'),
+      GCG._fetch('/clients?kycStatus=pending&limit=4'),
+      GCG._fetch('/orders/stats'),
+      GCG._fetch('/products/admin/pending'),
+      GCG._fetch('/properties/admin/pending'),
+    ]);
+
+    // Stats
+    const totalClients = clientsRes.value?.data?.total || 0;
+    document.getElementById('stat-clients').textContent = totalClients;
+    document.getElementById('stat-clients-sub').textContent = `${totalClients} registered`;
+
+    const willTotal = willsRes.value?.data?.total || 0;
+    const allWills  = willsRes.value?.data?.wills || [];
+    document.getElementById('stat-wills').textContent = willTotal;
+
+    // Recent drafts panel: wills that have at least one drafted version
+    const draftsEl = document.getElementById('recent-drafts');
+    if (draftsEl) {
+      const drafted = allWills.filter(w => w.versions && w.versions.length)
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 6);
+      draftsEl.innerHTML = drafted.length ? drafted.map(w => {
+        const v = w.versions[w.versions.length - 1];
+        const name = w.client ? `${esc(w.client.firstName || '')} ${esc(w.client.lastName || '')}`.trim() : 'Client';
+        return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--a-border);font-size:12.5px;">
+          <span style="flex:1;color:var(--a-cream);">${esc(name)}</span>
+          <span style="color:var(--a-mid);">v${v.version} · ${new Date(v.createdAt).toLocaleDateString('en-NG')}</span>
+          <span class="a-badge ${w.status === 'executed' ? 'executed' : 'pending'}">${w.status}</span>
+          <button class="a-btn a-btn-ghost a-btn-sm" onclick="window.open('/api/v1/wills/${w._id}/draft/${v.version}/file','_blank')">View</button>
+        </div>`;
+      }).join('') : '<div style="padding:14px;color:var(--a-mid);font-size:12.5px;">No drafts yet — drafts appear here automatically once a verified client submits their questionnaire.</div>';
+    }
+    const needsAction = allWills.filter(w => ['submitted','review'].includes(w.status)).length;
+    document.getElementById('stat-wills-sub').textContent = needsAction ? `${needsAction} need review` : `${willTotal} active cases`;
+
+    // ── Will Workflow pipeline ──
+    const pipeEl = document.getElementById('will-pipeline');
+    if (pipeEl) {
+      const order = ['draft','submitted','review','approved','awaiting_signature','executed'];
+      const labels = { draft:'Draft', submitted:'Submitted', review:'In Review', approved:'Approved', awaiting_signature:'Awaiting Sig.', executed:'Executed' };
+      const counts = {};
+      order.forEach(s => counts[s] = 0);
+      allWills.forEach(w => { if (counts[w.status] !== undefined) counts[w.status]++; });
+      pipeEl.innerHTML = order.map(s => `
+        <a href="/admin/workflow" style="text-decoration:none;flex:1;min-width:90px;background:${counts[s] ? '#f5f8f5' : '#fafaf8'};border:1px solid var(--a-border,#e5e2d9);border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-size:22px;font-weight:700;color:${['submitted','review'].includes(s)&&counts[s] ? '#b45309' : 'var(--a-ink,#1a2e1e)'};">${counts[s]}</div>
+          <div style="font-size:11px;color:var(--a-light,#8a9490);margin-top:2px;">${labels[s]}</div>
+        </a>`).join('');
+    }
+
+    const kycTotal = kycRes.value?.data?.total || 0;
+    document.getElementById('stat-kyc').textContent = kycTotal;
+
+    const rev = ordersRes.value?.data?.totalRevenue || 0;
+    document.getElementById('stat-revenue').textContent = '₦' + rev.toLocaleString('en-NG');
+
+    // Recent clients table
+    const clients = clientsRes.value?.data?.clients || [];
+    document.getElementById('recent-clients-table').innerHTML = clients.length ? `
+      <table class="a-table">
+        <thead><tr><th>Client</th><th>KYC</th><th>Onboarding</th><th>Joined</th></tr></thead>
+        <tbody>${clients.map(c => `<tr>
+          <td><div class="cell-name">${esc(c.firstName)} ${esc(c.lastName)}</div><div class="cell-mono">${esc(c.clientId)}</div></td>
+          <td><span class="a-badge ${c.kycStatus}">${c.kycStatus}</span></td>
+          <td>Step ${c.onboardingStep}/5</td>
+          <td class="cell-mono">${new Date(c.createdAt).toLocaleDateString('en-NG')}</td>
+        </tr>`).join('')}</tbody>
+      </table>` : '<div class="a-empty"><p>No clients yet</p></div>';
+
+    // KYC alerts
+    const kycClients = kycRes.value?.data?.clients || [];
+    document.getElementById('kyc-alerts').innerHTML = kycClients.length ? kycClients.map(c => `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--a-border);">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--a-surface3);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--a-gold);flex-shrink:0">${esc(c.firstName[0])}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--a-cream)">${esc(c.firstName)} ${esc(c.lastName)}</div><div style="font-size:11.5px;color:var(--a-mid)">${esc(c.clientId)} · KYC ${c.kycStatus}</div></div>
+        <a href="/admin/kyc" class="a-btn a-btn-ghost a-btn-sm">Review</a>
+      </div>`).join('') : '<div style="padding:20px;text-align:center;color:var(--a-mid);font-size:13px">No KYC issues 🎉</div>';
+
+    // Pending approvals
+    const prodPending = pendingProd.value?.data?.products || [];
+    const propPending = pendingProp.value?.data?.properties || [];
+    const allPending = [
+      ...prodPending.slice(0,2).map(p => ({ ...p, _kind: 'product' })),
+      ...propPending.slice(0,2).map(p => ({ ...p, _kind: 'property' })),
+    ];
+    document.getElementById('pending-approvals').innerHTML = allPending.length ? allPending.map(item => `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--a-border);">
+        <div style="font-size:22px">${item._kind === 'product' ? '💊' : '🏠'}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--a-cream)">${esc(item.name || item.title)}</div><div style="font-size:11.5px;color:var(--a-mid)">${item._kind} · ₦${(item.price||0).toLocaleString('en-NG')}</div></div>
+        <button class="a-btn a-btn-approve a-btn-sm" onclick="quickApprove('${item._kind}','${item._id}',this)">Approve</button>
+      </div>`).join('') : '<div style="padding:20px;text-align:center;color:var(--a-mid);font-size:13px">No pending approvals 🎉</div>';
+
+    // Recent orders
+    const recentOrders = ordersRes.value?.data?.recentOrders || [];
+    document.getElementById('recent-orders').innerHTML = recentOrders.length ? `
+      <table class="a-table">
+        <thead><tr><th>Order</th><th>Buyer</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>${recentOrders.map(o => `<tr>
+          <td class="cell-mono">${esc(o.orderNumber)}</td>
+          <td class="cell-name">${esc(o.buyer?.firstName || '')} ${esc(o.buyer?.lastName || '')}</td>
+          <td>${o.orderType === 'products' ? '🛒 Products' : '🏠 Deposit'}</td>
+          <td class="cell-price">₦${(o.total||0).toLocaleString('en-NG')}</td>
+          <td><span class="a-badge ${o.status}">${o.status}</span></td>
+          <td class="cell-mono">${new Date(o.createdAt).toLocaleDateString('en-NG')}</td>
+        </tr>`).join('')}</tbody>
+      </table>` : '<div class="a-empty"><p>No orders yet</p></div>';
+
+  } catch (err) {
+    showToast('Error loading dashboard: ' + err.message, 'error');
+  }
+}
+
+async function quickApprove(type, id, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    await GCG._fetch(`/${type === 'product' ? 'products' : 'properties'}/${id}/approve`, {
+      method: 'PATCH', body: JSON.stringify({ approve: true }),
+    });
+    btn.closest('div[style]').remove();
+    showToast(`${type} approved`);
+  } catch (err) { showToast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Approve'; }
+}
+
+function exportReport() { showToast('Generating report…'); }
+
+loadDashboard();
+</script>

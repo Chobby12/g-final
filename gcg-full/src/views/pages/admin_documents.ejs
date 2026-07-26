@@ -1,0 +1,149 @@
+<%- include('../partials/admin-header', { title: 'Document Vault', activePage: 'documents' }) %>
+
+<div class="a-page-header">
+  <div>
+    <h2 class="a-page-title">Document Vault</h2>
+    <p class="a-page-sub">All client documents — encrypted, version-controlled, with full access logs</p>
+  </div>
+  <div class="a-page-actions">
+    <button class="a-btn a-btn-ghost a-btn-sm" onclick="showAccessLog()">Access Log</button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="a-stats-grid" style="margin-bottom:20px">
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon blue"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><div class="a-stat-value" id="doc-total">—</div><div class="a-stat-label">Total Documents</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon gold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="a-stat-value" id="doc-pending">—</div><div class="a-stat-label">Pending Review</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon green"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div><div class="a-stat-value">100%</div><div class="a-stat-label">Encrypted</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon red"><svg viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="a-stat-value" id="doc-flagged">—</div><div class="a-stat-label">Flagged</div></div></div>
+</div>
+
+<!-- Filter row -->
+<div class="a-filter-row">
+  <button class="a-filter-tab active" data-cat="" onclick="setDocFilter(this,'')">All</button>
+  <button class="a-filter-tab" data-cat="will" onclick="setDocFilter(this,'will')">Will</button>
+  <button class="a-filter-tab" data-cat="identity" onclick="setDocFilter(this,'identity')">Identity</button>
+  <button class="a-filter-tab" data-cat="property" onclick="setDocFilter(this,'property')">Property</button>
+  <button class="a-filter-tab" data-cat="financial" onclick="setDocFilter(this,'financial')">Financial</button>
+</div>
+
+<!-- Documents table -->
+<div class="a-card">
+  <div class="a-card-header">
+    <div class="a-card-title">All Documents</div>
+    <div style="display:flex;align-items:center;gap:8px;background:var(--a-surface2);border:1px solid var(--a-border);border-radius:7px;padding:6px 12px;width:220px">
+      <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--a-mid);fill:none;stroke-width:1.5;flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="doc-search" placeholder="Search by client or filename…" oninput="onDocSearch()" style="background:none;border:none;outline:none;font-size:12.5px;color:var(--a-cream);font-family:'DM Sans',sans-serif;width:100%">
+    </div>
+  </div>
+  <div id="docs-table" style="overflow-x:auto">
+    <div style="padding:40px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>
+  </div>
+</div>
+
+<%- include('../partials/admin-footer') %>
+<script>
+let docCat = '', docSearch = '', docSearchTimer;
+
+function setDocFilter(btn, cat) {
+  document.querySelectorAll('.a-filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  docCat = cat;
+  loadDocs();
+}
+
+function onDocSearch() {
+  clearTimeout(docSearchTimer);
+  docSearchTimer = setTimeout(() => { docSearch = document.getElementById('doc-search').value.trim(); loadDocs(); }, 350);
+}
+
+async function loadDocs() {
+  const table = document.getElementById('docs-table');
+  table.innerHTML = '<div style="padding:40px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>';
+  try {
+    const params = new URLSearchParams({ limit: 50 });
+    if (docCat)    params.set('category', docCat);
+    if (docSearch) params.set('search', docSearch);
+    const data = await GCG._fetch('/documents?' + params);
+    const docs = data.data?.documents || [];
+
+    // Update stat counts from response
+    document.getElementById('doc-total').textContent   = data.data?.total || docs.length;
+    document.getElementById('doc-pending').textContent = docs.filter(d => d.status === 'pending').length;
+    document.getElementById('doc-flagged').textContent = docs.filter(d => d.status === 'flagged').length;
+
+    table.innerHTML = docs.length ? `<table class="a-table">
+      <thead><tr><th>File</th><th>Client</th><th>Category</th><th>Status</th><th>Size</th><th>Uploaded</th><th></th></tr></thead>
+      <tbody>${docs.map(d => `<tr>
+        <td class="cell-name">${esc(d.originalName||d.filename||'Document')}</td>
+        <td style="color:var(--a-light)">${esc(d.uploadedBy?.firstName||'')} ${esc(d.uploadedBy?.lastName||'')}<div class="cell-mono">${esc(d.uploadedBy?.clientId||'')}</div></td>
+        <td>${d.category||'—'}</td>
+        <td><span class="a-badge ${d.status||'pending'}">${d.status||'pending'}</span></td>
+        <td class="cell-mono">${d.sizeBytes ? Math.round(d.sizeBytes/1024) + ' KB' : '—'}</td>
+        <td class="cell-mono">${new Date(d.createdAt).toLocaleDateString('en-NG')}</td>
+        <td><div style="display:flex;gap:6px">
+          <button class="a-btn a-btn-ghost a-btn-sm" onclick="window.open('/api/v1/documents/${d._id}/view-file','_blank')">View</button>
+          <button class="a-btn a-btn-ghost a-btn-sm" onclick="adminDlDoc('${d._id}')">⬇</button>
+          ${d.status!=='verified'?`<button class="a-btn a-btn-approve a-btn-sm" onclick="reviewDoc('${d._id}','verified',this)">Approve</button>`:''}
+          ${d.status!=='flagged' ?`<button class="a-btn a-btn-danger  a-btn-sm" onclick="reviewDoc('${d._id}','flagged', this)">Flag</button>`:''}
+        </div></td>
+      </tr>`).join('')}</tbody></table>` :
+      '<div class="a-empty"><div class="a-empty-icon">📂</div><h3>No documents found</h3><p>Try a different filter</p></div>';
+  } catch (err) {
+    table.innerHTML = `<div class="a-empty"><p style="color:var(--a-red)">${esc(err.message)}</p></div>`;
+  }
+}
+
+function adminDlDoc(id) {
+  // Same-origin route redirects to Cloudinary with fl_attachment (auth via cookie)
+  const a = document.createElement('a');
+  a.href = '/api/v1/documents/' + id + '/download';
+  a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function showAccessLog() {
+  let modal = document.getElementById('access-log-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'access-log-modal';
+    modal.className = 'a-modal-overlay';
+    modal.style.display = 'flex';
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+    modal.innerHTML = `<div class="a-modal" style="max-width:640px;width:100%">
+      <div class="a-modal-header"><div class="a-modal-title">Document Access Log</div>
+        <button class="a-modal-close" onclick="document.getElementById('access-log-modal').style.display='none'">×</button></div>
+      <div id="access-log-body" style="max-height:60vh;overflow-y:auto;padding:4px 20px 20px"></div></div>`;
+    document.body.appendChild(modal);
+  }
+  modal.style.display = 'flex';
+  const body = document.getElementById('access-log-body');
+  body.innerHTML = '<div style="padding:24px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>';
+  try {
+    const { data } = await GCG._fetch('/audit?limit=100');
+    const logs = (data.logs || []).filter(l => (l.action || '').startsWith('document.'));
+    body.innerHTML = logs.length ? logs.map(l => `
+      <div style="padding:10px 0;border-bottom:1px solid var(--a-border);font-size:12.5px">
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <strong style="color:var(--a-ink)">${l.action.replace('document.','').replace(/_/g,' ')}</strong>
+          <span style="color:var(--a-light)">${new Date(l.createdAt).toLocaleString('en-NG')}</span>
+        </div>
+        <div style="color:var(--a-mid)">${esc(l.description || '')} — ${esc(l.actor ? l.actor.firstName + ' ' + l.actor.lastName + ' (' + l.actor.role + ')' : 'system')}</div>
+      </div>`).join('') :
+      '<div style="padding:24px;text-align:center;color:var(--a-mid);font-size:13px">No document access events recorded yet.</div>';
+  } catch (e) {
+    body.innerHTML = '<div style="padding:24px;color:var(--a-red);font-size:13px">' + e.message + '</div>';
+  }
+}
+
+async function reviewDoc(id, status, btn) {
+  btn.disabled = true;
+  try {
+    await GCG._fetch(`/documents/${id}/review`, { method:'PATCH', body:JSON.stringify({ status }) });
+    showToast('Document ' + status);
+    loadDocs();
+  } catch (err) { showToast(err.message, 'error'); btn.disabled = false; }
+}
+
+loadDocs();
+</script>

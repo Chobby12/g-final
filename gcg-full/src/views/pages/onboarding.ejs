@@ -1,0 +1,857 @@
+<%- include('../partials/portal-header') %>
+
+<div class="portal-topbar">
+      <div class="topbar-breadcrumb">
+        <span>Portal</span>
+        <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        <strong id="topbar-label">Onboarding Wizard — Step 2</strong>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-notif" onclick="toggleNotifPanel()"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="notif-dot"></div></div>
+      </div>
+    </div>
+
+    <div class="portal-content">
+      <div class="wizard-wrap">
+        <div class="wizard-header">
+          <h1>Estate Onboarding Questionnaire</h1>
+          <p>Your information is encrypted and saved automatically. Take your time.</p>
+        </div>
+
+        <!-- Step indicators -->
+        <div class="wizard-steps">
+          <div class="wizard-step-item">
+            <div class="wizard-step-dot-wrap">
+              <div class="wizard-step-dot done"><span>1</span></div>
+              <span class="wizard-step-label done">Account</span>
+            </div>
+          </div>
+          <div class="wizard-step-connector done"></div>
+          <div class="wizard-step-item">
+            <div class="wizard-step-dot-wrap">
+              <div class="wizard-step-dot" id="wdot-2"><span>2</span></div>
+              <span class="wizard-step-label" id="wlabel-2">Personal Info</span>
+            </div>
+          </div>
+          <div class="wizard-step-connector" id="wcon-2"></div>
+          <div class="wizard-step-item">
+            <div class="wizard-step-dot-wrap">
+              <div class="wizard-step-dot" id="wdot-3"><span>3</span></div>
+              <span class="wizard-step-label" id="wlabel-3">Assets</span>
+            </div>
+          </div>
+          <div class="wizard-step-connector" id="wcon-3"></div>
+          <div class="wizard-step-item">
+            <div class="wizard-step-dot-wrap">
+              <div class="wizard-step-dot" id="wdot-4"><span>4</span></div>
+              <span class="wizard-step-label" id="wlabel-4">Beneficiaries</span>
+            </div>
+          </div>
+          <div class="wizard-step-connector" id="wcon-4"></div>
+          <div class="wizard-step-item">
+            <div class="wizard-step-dot-wrap">
+              <div class="wizard-step-dot" id="wdot-5"><span>5</span></div>
+              <span class="wizard-step-label" id="wlabel-5">Executor</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Personal Info -->
+        <div id="wstep-2" class="wizard-card" style="display:none;">
+          <div class="wizard-card-header">
+            <div><div class="wizard-step-tag">Step 2 of 5</div><h2>Personal Information</h2></div>
+            <div class="wizard-save-status"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>All changes saved</div>
+          </div>
+          <div class="wizard-body">
+            <div class="wizard-section-label">Legal Identity</div>
+            <div class="form-grid-2">
+              <div class="form-group"><label>First Name (Legal)</label><input type="text" id="pi-firstname" placeholder="As on national ID"></div>
+              <div class="form-group"><label>Last Name (Legal)</label><input type="text" id="pi-lastname" placeholder="As on national ID"></div>
+              <div class="form-group"><label>Middle Name</label><input type="text" id="pi-middlename" placeholder="If applicable"></div>
+              <div class="form-group"><label>Date of Birth</label><input type="date" id="pi-dob"></div>
+              <div class="form-group"><label>National ID / Passport No.</label><input type="text" id="pi-idnumber" placeholder="e.g. A00000000"></div>
+              <div class="form-group"><label>Nationality</label><input type="text" id="pi-nationality" placeholder="e.g. Nigerian"></div>
+            </div>
+            <div class="wizard-section-label" style="margin-top:28px;">Residential Address</div>
+            <div class="form-grid-2">
+              <div class="form-group form-full"><label>Street Address</label><input type="text" id="pi-street" placeholder="14 Bourdillon Road"></div>
+              <div class="form-group"><label>City</label><input type="text" id="pi-city" placeholder="Lagos"></div>
+              <div class="form-group"><label>State / Region</label><input type="text" id="pi-state" placeholder="Lagos State"></div>
+              <div class="form-group"><label>Country of Residence</label><input type="text" id="pi-country" placeholder="e.g. Nigeria"></div>
+              <div class="form-group"><label>Postcode (if applicable)</label><input type="text" id="pi-postcode" placeholder="100001"></div>
+            </div>
+            <div class="wizard-section-label" style="margin-top:28px;">Family Status</div>
+            <div class="form-group">
+              <label>Marital Status</label>
+              <div class="radio-group">
+                <label class="radio-card" onclick="selectRadioCard(this)"><input type="radio" name="marital"><div class="radio-card-icon">💍</div><div class="radio-card-label">Married</div></label>
+                <label class="radio-card" onclick="selectRadioCard(this)"><input type="radio" name="marital"><div class="radio-card-icon">👤</div><div class="radio-card-label">Single</div></label>
+                <label class="radio-card" onclick="selectRadioCard(this)"><input type="radio" name="marital"><div class="radio-card-icon">📋</div><div class="radio-card-label">Divorced</div></label>
+                <label class="radio-card" onclick="selectRadioCard(this)"><input type="radio" name="marital"><div class="radio-card-icon">🌿</div><div class="radio-card-label">Widowed</div></label>
+              </div>
+            </div>
+            <div class="form-grid-2" style="margin-top:18px;">
+              <div class="form-group"><label>Number of Children</label><select id="pi-children"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option></select></div>
+              <div class="form-group"><label>Number of Other Dependents</label><select id="pi-dependents"><option selected>0</option><option>1</option><option>2</option><option>3+</option></select></div>
+            </div>
+            <div class="info-box" style="margin-top:4px;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8" stroke-width="2"/></svg><p>Dependents include elderly parents, siblings under your care, or others financially dependent on you.</p></div>
+          </div>
+          <div class="wizard-footer">
+            <div class="wizard-footer-left"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Encrypted & auto-saved</div>
+            <div class="wizard-footer-right">
+              <a href="/dashboard"><button class="btn-back">← Back</button></a>
+              <button class="btn-next" onclick="wizardNext(3)">Save & Continue <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: Assets -->
+        <div id="wstep-3" class="wizard-card" style="display:none;">
+          <div class="wizard-card-header">
+            <div><div class="wizard-step-tag">Step 3 of 5</div><h2>Asset Declaration</h2></div>
+            <div class="wizard-save-status"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>All changes saved</div>
+          </div>
+          <div class="wizard-body">
+            <div class="wizard-section-label">Select Asset Types to Declare</div>
+            <div class="asset-types">
+              <div class="asset-type-btn active" onclick="toggleAssetType(this)"><div class="asset-type-icon">🏠</div><div class="asset-type-label">Real Estate</div></div>
+              <div class="asset-type-btn active" onclick="toggleAssetType(this)"><div class="asset-type-icon">🏦</div><div class="asset-type-label">Bank Accounts</div></div>
+              <div class="asset-type-btn" onclick="toggleAssetType(this)"><div class="asset-type-icon">📈</div><div class="asset-type-label">Investments</div></div>
+              <div class="asset-type-btn" onclick="toggleAssetType(this)"><div class="asset-type-icon">💼</div><div class="asset-type-label">Business Interests</div></div>
+              <div class="asset-type-btn" onclick="toggleAssetType(this)"><div class="asset-type-icon">💻</div><div class="asset-type-label">Digital Assets</div></div>
+              <div class="asset-type-btn" onclick="toggleAssetType(this)"><div class="asset-type-icon">🚗</div><div class="asset-type-label">Vehicles</div></div>
+            </div>
+            <div class="wizard-section-label" style="margin-top:8px;">Real Estate</div>
+            <div class="form-grid-2">
+              <div class="form-group form-full"><label>Property Description</label><input type="text" placeholder="e.g. 4-bedroom house at 14 Bourdillon, Lagos"></div>
+              <div class="form-group"><label>Estimated Value (₦)</label><input type="text" placeholder="e.g. 85,000,000"></div>
+              <div class="form-group"><label>Ownership Type</label><select><option>Sole Owner</option><option>Joint Ownership</option><option>Company</option></select></div>
+              <div class="form-group form-full"><label>Title Document Reference</label><input type="text" placeholder="e.g. Certificate of Occupancy No."></div>
+            </div>
+            <div class="wizard-section-label" style="margin-top:20px;">Bank Accounts</div>
+            <div class="form-grid-2">
+              <div class="form-group"><label>Bank Name</label><input type="text" placeholder="e.g. First Bank Nigeria"></div>
+              <div class="form-group"><label>Account Type</label><select><option>Current</option><option>Savings</option><option>Fixed Deposit</option></select></div>
+              <div class="form-group form-full"><label>Account Number (masked)</label><input type="text" placeholder="e.g. **** **** 4521"></div>
+            </div>
+            <div id="bank-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+            <button class="btn-add" onclick="addAnotherAccount()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Another Account</button>
+            <div class="info-box" style="margin-top:20px;"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><p>You don't need to declare exact account balances — only identification details. All information is encrypted.</p></div>
+          </div>
+          <div class="wizard-footer">
+            <div class="wizard-footer-left"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Encrypted & auto-saved</div>
+            <div class="wizard-footer-right">
+              <button class="btn-back" onclick="wizardBack(2)">← Back</button>
+              <button class="btn-next" onclick="wizardNext(4)">Save & Continue <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: Beneficiaries -->
+        <div id="wstep-4" class="wizard-card" style="display:none;">
+          <div class="wizard-card-header">
+            <div><div class="wizard-step-tag">Step 4 of 5</div><h2>Beneficiary Details</h2></div>
+            <div class="wizard-save-status"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>All changes saved</div>
+          </div>
+          <div class="wizard-body">
+            <div class="wizard-section-label">Your Beneficiaries</div>
+            <p style="font-size:13.5px; color:var(--mid); margin-bottom:20px; line-height:1.6;">Add the people who will benefit from your estate. Allocations must total 100%.</p>
+            <div class="allocation-bar-wrap">
+              <div class="allocation-bar-label"><span>Total Allocation</span><strong id="alloc-total">0% allocated</strong></div>
+              <div class="allocation-bar"><div class="allocation-fill" id="alloc-fill" style="width:0%"></div></div>
+            </div>
+            <div class="entry-cards" id="beneficiary-list">
+              <div style="padding:20px;text-align:center;color:var(--light);font-size:13.5px;">No beneficiaries added yet. Click below to add one.</div>
+            </div>
+            <button class="btn-add" onclick="openAddBeneficiary()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Beneficiary</button>
+            <div style="margin-top:20px; padding:16px 18px; background:var(--cream); border-radius:10px; border:1px solid var(--border);">
+              <p style="font-size:13px; color:var(--mid); margin-bottom:8px; font-weight:500;">30% Unallocated</p>
+              <p style="font-size:12.5px; color:var(--light); line-height:1.5;">Unallocated estate will be distributed equally among named beneficiaries unless you specify otherwise.</p>
+            </div>
+            <div class="wizard-section-label" style="margin-top:24px;">Contingent Beneficiary</div>
+            <div class="form-grid-2">
+              <div class="form-group"><label>Full Name</label><input type="text" placeholder="e.g. Ngozi Okafor"></div>
+              <div class="form-group"><label>Relationship</label><input type="text" placeholder="e.g. Sister"></div>
+            </div>
+          </div>
+          <div class="wizard-footer">
+            <div class="wizard-footer-left"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Encrypted & auto-saved</div>
+            <div class="wizard-footer-right">
+              <button class="btn-back" onclick="wizardBack(3)">← Back</button>
+              <button class="btn-next" onclick="wizardNext(5)">Save & Continue <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 5: Executor -->
+        <div id="wstep-5" class="wizard-card" style="display:none;">
+          <div class="wizard-card-header">
+            <div><div class="wizard-step-tag">Step 5 of 5</div><h2>Executor Selection</h2></div>
+            <div class="wizard-save-status"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>All changes saved</div>
+          </div>
+          <div class="wizard-body">
+            <div class="wizard-section-label">Choose Your Executor</div>
+            <p style="font-size:13.5px; color:var(--mid); margin-bottom:24px; line-height:1.6;">An executor carries out the instructions in your will. Choose Green Courage as your professional executor or appoint a personal executor.</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;" id="executor-options">
+              <div class="entry-card" style="flex-direction:column; align-items:flex-start; gap:12px; cursor:pointer; border-color:var(--forest); background:#f5f8f5;" onclick="selectExecutor(this, 'gcg')">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--sage),var(--forest));display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cream)" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                  <div><strong style="font-size:14px;color:var(--forest);">Green Courage</strong><br><span style="font-size:12px;color:var(--light);">Professional Executor</span></div>
+                </div>
+                <p style="font-size:13px;color:var(--mid);line-height:1.5;">We handle the full estate administration process — probate, asset distribution, and beneficiary communication.</p>
+                <span style="font-size:11.5px;background:var(--cream);color:var(--sage);padding:4px 12px;border-radius:20px;font-weight:500;">✓ Recommended</span>
+              </div>
+              <div class="entry-card" style="flex-direction:column; align-items:flex-start; gap:12px; cursor:pointer;" onclick="selectExecutor(this, 'personal')">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div style="width:40px;height:40px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--mid)" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+                  <div><strong style="font-size:14px;color:var(--charcoal);">Personal Executor</strong><br><span style="font-size:12px;color:var(--light);">Name someone you trust</span></div>
+                </div>
+                <p style="font-size:13px;color:var(--mid);line-height:1.5;">Appoint a family member, friend, or your own solicitor as the executor of your estate.</p>
+                <span style="font-size:11.5px;background:var(--cream);color:var(--mid);padding:4px 12px;border-radius:20px;">Select to add details</span>
+              </div>
+            </div>
+            <div id="executor-gcg-info" class="info-box"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/></svg><p><strong>Green Courage Professional Executor</strong> is included in your plan. Our team will contact beneficiaries, manage probate proceedings, and ensure timely distribution.</p></div>
+            <div id="executor-personal-form" style="display:none;">
+              <div class="wizard-section-label" style="margin-top:24px;">Personal Executor Details</div>
+              <div class="form-grid-2">
+                <div class="form-group"><label>Executor Full Name</label><input type="text" placeholder="Legal name"></div>
+                <div class="form-group"><label>Relationship</label><input type="text" placeholder="e.g. Brother, Solicitor"></div>
+                <div class="form-group"><label>Email Address</label><input type="email" placeholder="executor@email.com"></div>
+                <div class="form-group"><label>Phone Number</label><input type="tel" placeholder="+234..."></div>
+                <div class="form-group form-full"><label>Home Address</label><input type="text" placeholder="Full residential address"></div>
+              </div>
+            </div>
+            <div class="wizard-section-label" style="margin-top:24px;">Final Declaration</div>
+            <div class="form-check" style="margin-bottom:12px;"><input type="checkbox" id="decl1"><label for="decl1">I confirm that all information provided is accurate and true to the best of my knowledge.</label></div>
+            <div class="form-check" style="margin-bottom:12px;"><input type="checkbox" id="decl2"><label for="decl2">I understand this questionnaire initiates the will drafting process and is not legally executed until signed and witnessed.</label></div>
+            <div class="form-check"><input type="checkbox" id="decl3"><label for="decl3">I consent to Green Courage processing my personal data for estate planning under the NDPA.</label></div>
+          </div>
+          <div class="wizard-footer">
+            <div class="wizard-footer-left"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Encrypted & auto-saved</div>
+            <div class="wizard-footer-right">
+              <button class="btn-back" onclick="wizardBack(4)">← Back</button>
+              <button class="btn-next" onclick="completeWizard()" style="background:var(--gold); color:var(--deep);">Submit Questionnaire <svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMPLETE -->
+        <div id="wstep-complete" style="display:none;">
+          <div class="wizard-card">
+            <div class="success-wrap">
+              <div class="success-icon"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg></div>
+              <h1>Questionnaire Complete</h1>
+              <p>Your estate onboarding questionnaire has been submitted securely. Our advisors will review your information and begin drafting your will within <strong>3–5 business days</strong>.</p>
+              <div class="success-actions">
+                <a href="/vault"><button class="btn-next">Upload Documents →</button></a>
+                <a href="/dashboard"><button class="btn-back">Back to Dashboard</button></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD BENEFICIARY MODAL -->
+<div class="modal-overlay" id="modal-beneficiary">
+  <div class="modal-box">
+    <div class="modal-header"><h2 class="modal-title">Add Beneficiary</h2><button class="modal-close" onclick="closeModal('modal-beneficiary')">×</button></div>
+    <div class="form-grid-2">
+      <div class="form-group"><label>First Name</label><input type="text" placeholder="e.g. Ngozi" id="ben-fname"></div>
+      <div class="form-group"><label>Last Name</label><input type="text" placeholder="e.g. Okafor" id="ben-lname"></div>
+      <div class="form-group"><label>Relationship</label><select id="ben-rel"><option>Spouse</option><option>Child</option><option>Parent</option><option>Sibling</option><option>Other</option></select></div>
+      <div class="form-group"><label>Allocation %</label><input type="number" placeholder="e.g. 15" min="1" max="100" id="ben-pct"></div>
+      <div class="form-group form-full"><label>Date of Birth</label><input type="date"></div>
+    </div>
+    <div class="form-security-note"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Beneficiary details are encrypted and only accessible by you and your executor.</span></div>
+    <button class="btn-submit" onclick="addBeneficiary()">Add Beneficiary</button>
+<%- include('../partials/portal-footer') %>
+<script>
+let currentStep = 2;
+let willId = localStorage.getItem('gcg_will_id') || null;
+
+// ── Hydrate onboarding from API ──
+async function hydrateFromProfile() {
+  try {
+    const res = await GCG.ClientAPI.getMe();
+    const user = res?.data?.user;
+    if (!user) return;
+    const step2 = document.getElementById('wstep-2');
+    if (!step2) return;
+    const inputs = step2.querySelectorAll('input[type="text"]');
+    // Order: firstName, lastName, middleName, nationalId, nationality
+    if (inputs[0] && !inputs[0].value) inputs[0].value = user.firstName || '';
+    if (inputs[1] && !inputs[1].value) inputs[1].value = user.lastName  || '';
+    // Date of birth
+    const dobInput = step2.querySelector('input[type="date"]');
+    if (dobInput && !dobInput.value && user.profile?.dateOfBirth)
+      dobInput.value = new Date(user.profile.dateOfBirth).toISOString().split('T')[0];
+    // Nationality
+    if (inputs[4] && !inputs[4].value) inputs[4].value = user.profile?.nationality || '';
+    // City / country
+    const cityInput = step2.querySelectorAll('input[type="text"]')[6];
+    const countryInput = step2.querySelectorAll('input[type="text"]')[7];
+    if (cityInput && !cityInput.value)    cityInput.value    = user.profile?.address?.city    || '';
+    if (countryInput && !countryInput.value) countryInput.value = user.profile?.address?.country || '';
+  } catch(e) { /* silently ignore — session data as fallback below */ }
+  // Fallback: use cached session user
+  const _u = GCG.session.user;
+  if (_u) {
+    const step2 = document.getElementById('wstep-2');
+    if (step2) {
+      const inputs = step2.querySelectorAll('input[type="text"]');
+      if (inputs[0] && !inputs[0].value) inputs[0].value = _u.firstName || '';
+      if (inputs[1] && !inputs[1].value) inputs[1].value = _u.lastName  || '';
+    }
+  }
+}
+hydrateFromProfile();
+
+function showWizardStep(step) {
+  [2,3,4,5].forEach(s => { const el = document.getElementById('wstep-'+s); if(el) el.style.display = 'none'; });
+  const comp = document.getElementById('wstep-complete');
+  if(comp) comp.style.display = 'none';
+  if(step > 5) { comp.style.display = 'block'; updateProgress(100); return; }
+  document.getElementById('wstep-'+step).style.display = 'block';
+  updateWizardDots(step);
+  updateProgress(((step-1)/5)*100);
+  document.getElementById('topbar-label').textContent = 'Onboarding Wizard — Step ' + step;
+  document.getElementById('step-badge').textContent = 'Step ' + step;
+  window.scrollTo(0,0);
+}
+
+function updateWizardDots(active) {
+  for(let i=2; i<=5; i++) {
+    const dot = document.getElementById('wdot-'+i);
+    const label = document.getElementById('wlabel-'+i);
+    const con = document.getElementById('wcon-'+(i));
+    if(!dot) continue;
+    dot.classList.remove('active','done');
+    label.classList.remove('active','done');
+    if(i < active) {
+      dot.classList.add('done'); dot.innerHTML='';
+      label.classList.add('done');
+      if(con) con.classList.add('done');
+    } else if(i === active) {
+      dot.classList.add('active'); dot.innerHTML='<span>'+i+'</span>';
+      label.classList.add('active');
+    } else {
+      dot.innerHTML='<span>'+i+'</span>';
+      if(con) con.classList.remove('done');
+    }
+  }
+}
+
+function updateProgress(pct) {
+  const _pf = document.getElementById('prog-fill');
+  const _pp = document.querySelector('[data-prog-pct]');
+  if (_pf) _pf.style.width = pct + '%';
+  if (_pp) _pp.textContent = Math.round(pct) + '%';
+}
+
+// ── Save step 2 — personal info ──
+async function wizardNext(next) {
+  currentStep = next - 1;
+
+  if (currentStep === 2) {
+    // Collect all personal info fields from step 2 using stable DOM structure
+    const step2 = document.getElementById('wstep-2');
+    if (!step2) return;
+    const allInputs = step2.querySelectorAll('input[type="text"], input[type="date"]');
+    // Input order in DOM: 0=firstName, 1=lastName, 2=middleName, 3=DOB, 4=nationalId, 5=nationality
+    // Address inputs: 6=street, 7=city, 8=state, 9=country, 10=postcode
+    const body = {
+      firstName: allInputs[0]?.value?.trim() || undefined,
+      lastName:  allInputs[1]?.value?.trim() || undefined,
+      profile: {
+        dateOfBirth:   allInputs[3]?.value  || undefined,
+        nationalId:    allInputs[4]?.value?.trim() || undefined,
+        nationality:   allInputs[5]?.value?.trim() || undefined,
+        address: {
+          street:  allInputs[6]?.value?.trim() || undefined,
+          city:    allInputs[7]?.value?.trim() || undefined,
+          state:   allInputs[8]?.value?.trim() || undefined,
+          country: allInputs[9]?.value?.trim() || undefined,
+          postcode:allInputs[10]?.value?.trim() || undefined,
+        },
+      },
+    };
+
+    // Marital status from custom radio card UI — find the selected card
+    const selectedMarital = step2.querySelector('.radio-card.selected .radio-card-label');
+    if (selectedMarital) {
+      const maritalMap = { 'Married':'married', 'Single':'single', 'Divorced':'divorced', 'Widowed':'widowed' };
+      body.profile.maritalStatus = maritalMap[selectedMarital.textContent.trim()] || undefined;
+    }
+
+    // Children and dependents from select elements
+    const selects = step2.querySelectorAll('select');
+    // selects[0] = children, selects[1] = dependents
+    if (selects[0]) body.profile.children   = parseInt(selects[0].value) || 0;
+    if (selects[1]) body.profile.dependents = parseInt(selects[1].value) || 0;
+
+    body.stepCompleted = 2;
+    try {
+      const saved = await GCG.ClientAPI.updateProfile(body);
+      if (saved?.data?.user) {
+        localStorage.setItem('gcg_user', JSON.stringify(saved.data.user));
+      }
+    } catch(e) { console.warn('Profile save:', e.message); }
+  }
+
+  if (currentStep === 3 && !willId) {
+    // Create the will on step 3 (assets)
+    try {
+      const res = await GCG.WillAPI.create({ willType: 'simple_will' });
+      willId = res.data.will._id;
+      localStorage.setItem('gcg_will_id', willId);
+    } catch(e) {
+      if (e.message?.includes('already has')) {
+        // Fetch existing will
+        try {
+          const wills = await GCG.WillAPI.getMyWills();
+          if (wills.data?.wills?.[0]) {
+            willId = wills.data.wills[0]._id;
+            localStorage.setItem('gcg_will_id', willId);
+          }
+        } catch {}
+      } else { console.warn('Will create:', e.message); }
+    }
+  }
+
+  // ── Save STEP 3 data: assets → the will ──
+  if (currentStep === 3 && willId) {
+    try {
+      const s3 = document.getElementById('wstep-3');
+      const txt = s3.querySelectorAll('input[type="text"]');
+      const sel = s3.querySelectorAll('select');
+      // DOM order: txt[0]=property desc, txt[1]=value, txt[2]=title ref, txt[3]=bank name, txt[4]=account no
+      //            sel[0]=ownership, sel[1]=account type
+      const assets = [];
+      const propDesc = txt[0]?.value?.trim();
+      if (propDesc) {
+        const ownMap = { 'Sole Owner': 'sole', 'Joint Ownership': 'joint', 'Company': 'trust' };
+        assets.push({
+          type: 'real_estate',
+          description: propDesc,
+          estimatedValue: parseFloat((txt[1]?.value || '').replace(/[,₦\s]/g, '')) || undefined,
+          ownershipType: ownMap[sel[0]?.value] || undefined,
+          location: propDesc,
+        });
+      }
+      // All accounts added via "Add Another Account"
+      assets.push(..._bankAccounts);
+      // Plus whatever is currently in the fields (unsaved last entry)
+      const bankName = txt[3]?.value?.trim();
+      if (bankName) {
+        assets.push({
+          type: 'bank_account',
+          description: `${bankName} — ${sel[1]?.value || 'Account'}`,
+          institution: bankName,
+          accountNumber: txt[4]?.value?.trim() || undefined,
+        });
+      }
+      if (assets.length) {
+        await GCG.WillAPI.update(willId, { assets });
+        showToast(`${assets.length} asset(s) saved to your will ✓`);
+      }
+    } catch(e) { console.warn('Asset save:', e.message); showToast('Could not save assets: ' + e.message); }
+  }
+
+  // ── Save STEP 4 data: beneficiaries → the will ──
+  if (currentStep === 4 && willId) {
+    try {
+      const s4 = document.getElementById('wstep-4');
+      const benefs = [..._beneficiaries];
+      // Contingent beneficiary (two inputs after the section label)
+      const cInputs = s4.querySelectorAll('input[type="text"]');
+      const cName = cInputs[cInputs.length - 2]?.value?.trim();
+      const cRel  = cInputs[cInputs.length - 1]?.value?.trim();
+      if (cName) {
+        const parts = cName.split(/\s+/);
+        benefs.push({
+          firstName: parts[0], lastName: parts.slice(1).join(' ') || parts[0],
+          relationship: cRel || 'Contingent', allocationPct: 0, isContingent: true,
+        });
+      }
+      if (benefs.length) {
+        await GCG.WillAPI.update(willId, { beneficiaries: benefs });
+        const totalPct = benefs.filter(b=>!b.isContingent).reduce((s,b)=>s+(b.allocationPct||0),0);
+        if (totalPct !== 100) {
+          showToast(`Saved — note: allocations total ${totalPct}% (should be 100%). You can adjust before signing.`);
+        } else {
+          showToast(`${benefs.filter(b=>!b.isContingent).length} beneficiar(ies) saved — 100% allocated ✓`);
+        }
+      }
+    } catch(e) { console.warn('Beneficiary save:', e.message); showToast('Could not save beneficiaries: ' + e.message); }
+  }
+
+  // Advance onboarding step on backend for steps 3-5
+  if (currentStep >= 3 && currentStep <= 5) {
+    try {
+      const saved = await GCG.ClientAPI.updateProfile({ stepCompleted: currentStep });
+      if (saved?.data?.user) {
+        localStorage.setItem('gcg_user', JSON.stringify(saved.data.user));
+      }
+    } catch(e) { console.warn('Step advance:', e.message); }
+  }
+
+  currentStep = next;
+  showWizardStep(next);
+  showToast('Progress saved ✓');
+}
+
+function wizardBack(prev) { currentStep = prev; showWizardStep(prev); }
+
+async function completeWizard() {
+  // Validate declarations first
+  const decl1 = document.getElementById('decl1');
+  const decl2 = document.getElementById('decl2');
+  const decl3 = document.getElementById('decl3');
+  if (decl1 && decl2 && decl3 && (!decl1.checked || !decl2.checked || !decl3.checked)) {
+    showToast('Please check all three declaration boxes before submitting');
+    return;
+  }
+
+  // ── Determine subscription status from FRESH server data (not stale cache) ──
+  let u = GCG.session.user;
+  const isAdmin = u && (u.role === 'admin' || u.role === 'super_admin');
+  let hasSub = isAdmin;
+  if (!isAdmin) {
+    try {
+      const me = await GCG.ClientAPI.getMe();
+      if (me?.data?.user) {
+        u = me.data.user;
+        localStorage.setItem('gcg_user', JSON.stringify(Object.assign({}, GCG.session.user, u)));
+      }
+    } catch(e) { /* fall back to cached u */ }
+    hasSub = u && u.hasPaid && u.subscriptionExpiry && new Date(u.subscriptionExpiry) > new Date();
+  }
+
+  // ── If no active subscription, send to payment BEFORE submitting anything ──
+  if (!hasSub) {
+    sessionStorage.setItem('gcg_activate_return', '/onboarding');
+    showToast('Almost there! Complete your annual subscription to submit.');
+    setTimeout(() => { window.location.href = '/activate'; }, 1500);
+    return;
+  }
+
+  // ── Subscription active: now submit the will ──
+  // Make sure a will actually exists. If creation failed earlier (or this is a resumed
+  // session on another device with empty localStorage), create/fetch it now so the
+  // questionnaire always results in a tracked will.
+  if (!willId) {
+    try {
+      const res = await GCG.WillAPI.create({ willType: 'simple_will' });
+      willId = res.data.will._id;
+      localStorage.setItem('gcg_will_id', willId);
+    } catch (e) {
+      // Already has one → fetch it
+      try {
+        const wills = await GCG.WillAPI.getMyWills();
+        if (wills.data?.wills?.[0]) {
+          willId = wills.data.wills[0]._id;
+          localStorage.setItem('gcg_will_id', willId);
+        }
+      } catch (e2) { console.warn('Will fetch:', e2.message); }
+    }
+  }
+
+  if (willId) {
+    try {
+      // Harvest executor from step 5
+      const body = {
+        declarationAccuracy: true,
+        declarationLegal:    true,
+        declarationNDPA:     true,
+      };
+      if (_executorType === 'personal') {
+        const pf = document.getElementById('executor-personal-form');
+        const pi = pf ? pf.querySelectorAll('input') : [];
+        const full = (pi[0]?.value || '').trim().split(/\s+/);
+        body.executor = {
+          type: 'personal',
+          firstName: full[0] || undefined,
+          lastName:  full.slice(1).join(' ') || undefined,
+          relationship: pi[1]?.value?.trim() || undefined,
+          email:   pi[2]?.value?.trim() || undefined,
+          phone:   pi[3]?.value?.trim() || undefined,
+          address: pi[4]?.value?.trim() || undefined,
+        };
+      } else {
+        body.executor = { type: 'professional' };
+      }
+      await GCG.WillAPI.update(willId, body);
+    } catch(e) { console.warn('Will submit:', e.message); showToast('Submit issue: ' + e.message); }
+  } else {
+    showToast('Could not finalise your will. Please contact support.', 'error');
+  }
+
+  // ── Persist onboarding completion SERVER-SIDE (not just localStorage) ──
+  try {
+    const saved = await GCG.ClientAPI.updateProfile({ stepCompleted: 5 });
+    if (saved?.data?.user) localStorage.setItem('gcg_user', JSON.stringify(saved.data.user));
+  } catch(e) { console.warn('Completion persist:', e.message); }
+
+  // Update local session step
+  if (u) { u.onboardingStep = 5; u.onboardingComplete = true; localStorage.setItem('gcg_user', JSON.stringify(u)); }
+
+  showWizardStep(6);
+  showToast('Questionnaire submitted successfully!');
+  // Next step in the journey: upload supporting documents
+  setTimeout(() => { window.location.href = '/vault'; }, 2200);
+}
+
+function selectRadioCard(el) {
+  el.closest('.radio-group').querySelectorAll('.radio-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function toggleAssetType(el) { el.classList.toggle('active'); }
+
+let _executorType = 'gcg'; // default: Green Courage professional executor
+function selectExecutor(el, type) {
+  _executorType = type;
+  document.querySelectorAll('#executor-options .entry-card').forEach(c => { c.style.borderColor='var(--border-mid)'; c.style.background='white'; });
+  el.style.borderColor='var(--forest)'; el.style.background='#f5f8f5';
+  document.getElementById('executor-gcg-info').style.display = type==='gcg' ? 'flex':'none';
+  document.getElementById('executor-personal-form').style.display = type==='personal' ? 'block':'none';
+}
+
+function openAddBeneficiary() { document.getElementById('modal-beneficiary').classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// Multiple bank accounts: "Add Another Account" stores the current fields here,
+// clears them for the next entry, and the step-3 save includes all of them.
+let _bankAccounts = [];
+function addAnotherAccount() {
+  const s3 = document.getElementById('wstep-3');
+  const txt = s3.querySelectorAll('input[type="text"]');
+  const sel = s3.querySelectorAll('select');
+  const bankName = txt[3]?.value?.trim();
+  if (!bankName) { showToast('Enter the bank name first'); return; }
+  _bankAccounts.push({
+    type: 'bank_account',
+    description: bankName + ' — ' + (sel[1]?.value || 'Account'),
+    institution: bankName,
+    accountNumber: txt[4]?.value?.trim() || undefined,
+  });
+  txt[3].value = ''; txt[4].value = ''; if (sel[1]) sel[1].selectedIndex = 0;
+  renderBankList();
+  showToast('Account added — enter the next one');
+}
+function removeBankAccount(i) { _bankAccounts.splice(i, 1); renderBankList(); }
+function renderBankList() {
+  const el = document.getElementById('bank-list');
+  if (!el) return;
+  el.innerHTML = _bankAccounts.map((b, i) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 14px;background:#f5f8f5;border:1px solid var(--border);border-radius:9px;font-size:13px;">
+      <span style="flex:1;color:var(--charcoal);">🏦 ${b.description}${b.accountNumber ? ' · ' + b.accountNumber : ''}</span>
+      <button onclick="removeBankAccount(${i})" style="background:none;border:none;color:var(--light);cursor:pointer;font-size:16px;">×</button>
+    </div>`).join('');
+}
+
+let _beneficiaries = [];
+function updateAllocationBar() {
+  const total = _beneficiaries.filter(b => !b.isContingent).reduce((s, b) => s + (b.allocationPct || 0), 0);
+  const el = document.getElementById('alloc-total');
+  const fill = document.getElementById('alloc-fill');
+  if (el) {
+    el.textContent = total + '% allocated' + (total === 100 ? ' ✓' : total > 100 ? ' — over by ' + (total - 100) + '%' : ' — ' + (100 - total) + '% remaining');
+    el.style.color = total === 100 ? 'var(--forest)' : total > 100 ? '#b91c1c' : '';
+  }
+  if (fill) {
+    fill.style.width = Math.min(total, 100) + '%';
+    fill.style.background = total > 100 ? '#b91c1c' : '';
+  }
+}
+// Rebuild wizard state from a saved will (recovery / editing path)
+function prefillFromWill(w) {
+  // Beneficiaries → array + chips + allocation bar
+  const benefs = (w.beneficiaries || []).filter(b => !b.isContingent);
+  if (benefs.length && _beneficiaries.length === 0) {
+    const list = document.getElementById('beneficiary-list');
+    benefs.forEach(b => {
+      _beneficiaries.push({ firstName: b.firstName, lastName: b.lastName, relationship: b.relationship, allocationPct: b.allocationPct || 0 });
+      if (!list) return;
+      const card = document.createElement('div');
+      card.className = 'entry-card';
+      const av = document.createElement('div'); av.className = 'entry-card-avatar';
+      av.textContent = (b.firstName?.[0] || '?').toUpperCase();
+      const info = document.createElement('div'); info.className = 'entry-card-info';
+      const nm = document.createElement('strong'); nm.textContent = `${b.firstName} ${b.lastName}`;
+      const rl = document.createElement('span'); rl.textContent = `Beneficiary · ${b.relationship}`;
+      info.appendChild(nm); info.appendChild(rl);
+      const pct = document.createElement('div'); pct.className = 'entry-card-pct';
+      pct.textContent = `${b.allocationPct || 0}%`;
+      card.appendChild(av); card.appendChild(info); card.appendChild(pct);
+      list.appendChild(card);
+    });
+    updateAllocationBar();
+  }
+  // Bank accounts → chips
+  const banks = (w.assets || []).filter(a => a.type === 'bank_account');
+  if (banks.length && _bankAccounts.length === 0) {
+    banks.forEach(a => _bankAccounts.push({ type:'bank_account', description:a.description, institution:a.institution, accountNumber:a.accountNumber }));
+    renderBankList();
+  }
+  // First property → step-3 fields
+  const prop = (w.assets || []).find(a => a.type === 'real_estate');
+  if (prop) {
+    const s3 = document.getElementById('wstep-3');
+    const txt = s3 ? s3.querySelectorAll('input[type="text"]') : [];
+    if (txt[0] && !txt[0].value) txt[0].value = prop.description || '';
+    if (txt[1] && !txt[1].value && prop.estimatedValue) txt[1].value = prop.estimatedValue.toLocaleString('en-NG');
+  }
+  // Personal executor → step-5 fields
+  if (w.executor?.type === 'personal') {
+    const s5 = document.getElementById('wstep-5');
+    const inputs = s5 ? s5.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"]') : [];
+    const vals = [w.executor.firstName, w.executor.lastName, w.executor.relationship, w.executor.email, w.executor.phone];
+    vals.forEach((v, i) => { if (inputs[i] && !inputs[i].value && v) inputs[i].value = v; });
+  }
+}
+
+function addBeneficiary() {
+  const fname = document.getElementById('ben-fname').value || 'New';
+  const lname = document.getElementById('ben-lname').value || 'Beneficiary';
+  const rel = document.getElementById('ben-rel').value;
+  const pct = document.getElementById('ben-pct').value || '10';
+  _beneficiaries.push({ firstName: fname, lastName: lname, relationship: rel || 'Family', allocationPct: parseFloat(pct) || 0 });
+  updateAllocationBar();
+  const card = document.createElement('div');
+  card.className = 'entry-card';
+  // Use DOM API to prevent XSS from user-entered names
+  const avatarEl = document.createElement('div');
+  avatarEl.className = 'entry-card-avatar';
+  avatarEl.textContent = (fname[0] || '?').toUpperCase();
+
+  const infoEl = document.createElement('div');
+  infoEl.className = 'entry-card-info';
+  const nameStrong = document.createElement('strong');
+  nameStrong.textContent = `${fname} ${lname}`;
+  const relSpan = document.createElement('span');
+  relSpan.textContent = `Beneficiary · ${rel}`;
+  infoEl.appendChild(nameStrong);
+  infoEl.appendChild(relSpan);
+
+  const pctEl = document.createElement('div');
+  pctEl.className = 'entry-card-pct';
+  pctEl.textContent = `${pct}%`;
+
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'entry-card-remove';
+  removeBtn.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+  removeBtn.addEventListener('click', () => removeBeneficiary(removeBtn));
+
+  card.appendChild(avatarEl);
+  card.appendChild(infoEl);
+  card.appendChild(pctEl);
+  card.appendChild(removeBtn);
+  document.getElementById('beneficiary-list').appendChild(card);
+  closeModal('modal-beneficiary');
+  showToast(`${fname} ${lname} added as beneficiary`);
+  document.getElementById('ben-fname').value=''; document.getElementById('ben-lname').value=''; document.getElementById('ben-pct').value='';
+}
+function removeBeneficiary(btn) {
+  const card = btn.closest('.entry-card');
+  const list = document.getElementById('beneficiary-list');
+  // index among entry-cards = index in _beneficiaries (both append-only)
+  const cards = [...list.querySelectorAll('.entry-card')];
+  const idx = cards.indexOf(card);
+  if (idx > -1) _beneficiaries.splice(idx, 1);
+  card.remove();
+  updateAllocationBar();
+  showToast('Beneficiary removed');
+}
+
+document.getElementById('modal-beneficiary').addEventListener('click', function(e) { if(e.target===this) closeModal('modal-beneficiary'); });
+
+// Init — resume from where user left off
+// _u is scoped inside hydrateFromProfile so use GCG.session.user directly here
+// Pre-fill the Personal Info form from the logged-in user's real data
+function prefillPersonalInfo(user) {
+  if (!user) return;
+  const set = (id, val) => { const el = document.getElementById(id); if (el && val != null && val !== '') el.value = val; };
+
+  set('pi-firstname', user.firstName);
+  set('pi-lastname',  user.lastName);
+
+  // profile sub-object may hold previously-saved onboarding data
+  const p = user.profile || {};
+  set('pi-middlename', p.middleName);
+  if (p.dateOfBirth) set('pi-dob', new Date(p.dateOfBirth).toISOString().split('T')[0]);
+  set('pi-idnumber',   p.idNumber);
+  set('pi-nationality',p.nationality);
+  if (p.address) {
+    set('pi-street',  p.address.street);
+    set('pi-city',    p.address.city);
+    set('pi-state',   p.address.state);
+    set('pi-country', p.address.country);
+    set('pi-postcode',p.address.postcode);
+  }
+  // Restore marital status selection if saved
+  if (p.maritalStatus) {
+    const labelMap = { single:'Single', married:'Married', divorced:'Divorced', widowed:'Widowed' };
+    const target = labelMap[p.maritalStatus];
+    document.querySelectorAll('.radio-card').forEach(card => {
+      const lbl = card.querySelector('.radio-card-label');
+      if (lbl && lbl.textContent.trim() === target) {
+        card.closest('.radio-group').querySelectorAll('.radio-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        const radio = card.querySelector('input[type=radio]'); if (radio) radio.checked = true;
+      }
+    });
+  }
+}
+
+async function initWizard() {
+  let resumeStep = 2;
+  try {
+    // Try to get fresh step from API first
+    const res = await GCG.ClientAPI.getMe();
+    const user = res?.data?.user;
+    if (user) {
+      prefillPersonalInfo(user);
+      resumeStep = Math.min(Math.max(user.onboardingStep || 2, 2), 5);
+      // Also store willId if user has a will already
+      if (!willId) {
+        try {
+          const wills = await GCG.WillAPI.getMyWills();
+          if (wills.data?.wills?.[0]) {
+            willId = wills.data.wills[0]._id;
+            localStorage.setItem('gcg_will_id', willId);
+          }
+        } catch(e) {}
+      }
+    }
+  } catch(e) {
+    // Fall back to cached session
+    const cached = GCG.session.user;
+    if (cached) resumeStep = Math.min(Math.max(cached.onboardingStep || 2, 2), 5);
+  }
+  // ── Prefill from the saved will so re-opening the wizard shows real data ──
+  try {
+    const wres = await GCG.WillAPI.getMyWills();
+    const savedWill = wres.data?.wills?.[0];
+    if (savedWill) {
+      if (!willId) { willId = savedWill._id; localStorage.setItem('gcg_will_id', willId); }
+      prefillFromWill(savedWill);
+    }
+  } catch (e) { /* prefill is best-effort */ }
+
+  showWizardStep(resumeStep);
+
+  // Returning from a successful ₦10,000 payment → finish the submission automatically,
+  // then completeWizard redirects to the document vault.
+  if (sessionStorage.getItem('gcg_just_paid') === '1' && resumeStep >= 5) {
+    sessionStorage.removeItem('gcg_just_paid');
+    showToast('Payment confirmed — submitting your questionnaire…');
+    setTimeout(completeWizard, 900);
+  }
+}
+initWizard();
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<%- include('../partials/portal-header', { title: 'Cart & Checkout', activePage: 'cart' }) %>
+<link rel="stylesheet" href="/css/shop.css?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>">
+<div class="portal-content">
+<script src="https://js.paystack.co/v1/inline.js"></script>
+
+<div class="shop-header">
+  <div>
+    <h1>Cart &amp; Checkout</h1>
+    <p>Review your order and pay securely with Paystack</p>
+  </div>
+</div>
+
+<div class="cart-layout">
+  <!-- Left: cart items -->
+  <div>
+    <div class="cart-items" id="cart-items-wrap">
+      <div class="cart-empty">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+        <h3>Your cart is empty</h3>
+        <p>Browse the pharmacy to add products</p>
+        <a href="/shop" style="display:inline-block;margin-top:16px;padding:10px 24px;background:var(--forest);color:var(--gold);border-radius:10px;text-decoration:none;font-size:13.5px;">Browse Products</a>
+      </div>
+    </div>
+
+    <!-- Delivery address form -->
+    <div id="delivery-section" style="display:none;margin-top:20px;background:white;border:1px solid var(--border);border-radius:16px;padding:24px;">
+      <h4 style="font-size:14px;font-weight:500;color:var(--forest);margin-bottom:16px;text-transform:uppercase;letter-spacing:.08em;">Delivery Address</h4>
+      <div class="form-grid-2">
+        <div class="form-field">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" id="delivery-name" placeholder="Name on delivery">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Phone</label>
+          <input class="form-input" id="delivery-phone" placeholder="+234…">
+        </div>
+        <div class="form-field form-full">
+          <label class="form-label">Street Address</label>
+          <input class="form-input" id="delivery-address" placeholder="House no., street">
+        </div>
+        <div class="form-field">
+          <label class="form-label">City</label>
+          <input class="form-input" id="delivery-city" placeholder="City">
+        </div>
+        <div class="form-field">
+          <label class="form-label">State</label>
+          <select class="form-input" id="delivery-state">
+            <option value="">Select state</option>
+            <option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option>
+            <option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option>
+            <option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option>
+            <option>Ekiti</option><option>Enugu</option><option>FCT-Abuja</option><option>Gombe</option>
+            <option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option>
+            <option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option>
+            <option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option>
+            <option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option>
+            <option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option>
+          </select>
+        </div>
+        <div class="form-field form-full">
+          <label class="form-label">Order Note (optional)</label>
+          <input class="form-input" id="buyer-note" placeholder="Any instructions…">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: summary -->
+  <div>
+    <div class="cart-summary">
+      <h3>Order Summary</h3>
+      <div class="summary-row"><span>Subtotal</span><span id="sum-subtotal">₦0</span></div>
+      <div class="summary-row"><span>Delivery</span><span id="sum-delivery">₦0</span></div>
+      <div class="summary-row total"><span>Total</span><span id="sum-total">₦0</span></div>
+
+      <div style="margin:20px 0;">
+        <button class="btn-pay" id="pay-btn" onclick="handlePay()" disabled>
+          <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          Pay with Paystack
+        </button>
+        <p class="paystack-note">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Secured by Paystack · SSL encrypted
+        </p>
+      </div>
+      <a href="/shop" style="display:block;text-align:center;font-size:13px;color:var(--sage);text-decoration:none;margin-top:4px;">← Continue shopping</a>
+    </div>
+  </div>
+</div>
+
+</div><!-- /.portal-content -->
+<%- include('../partials/portal-footer') %>
+<script>
+GCG.Cart = GCG.Cart || {
+  _key: 'gcg_cart',
+  get() { try { return JSON.parse(localStorage.getItem(this._key)) || []; } catch { return []; } },
+  save(cart) { localStorage.setItem(this._key, JSON.stringify(cart)); },
+  remove(productId) { const c = this.get().filter(i => i.productId !== productId); this.save(c); return c; },
+  updateQty(productId, qty) { const c = this.get(); const i = c.find(x => x.productId === productId); if(i) i.quantity = Math.max(1, qty); this.save(c); return c; },
+  clear() { localStorage.removeItem(this._key); },
+};
+
+function renderCart() {
+  const cart = GCG.Cart.get();
+  const wrap = document.getElementById('cart-items-wrap');
+  const deliverySection = document.getElementById('delivery-section');
+  const payBtn = document.getElementById('pay-btn');
+
+  if (!cart.length) {
+    wrap.innerHTML = `<div class="cart-empty">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+      <h3>Your cart is empty</h3><p>Browse the pharmacy to add products</p>
+      <a href="/shop" style="display:inline-block;margin-top:16px;padding:10px 24px;background:var(--forest);color:var(--gold);border-radius:10px;text-decoration:none;font-size:13.5px;">Browse Products</a>
+    </div>`;
+    deliverySection.style.display = 'none';
+    payBtn.disabled = true;
+    updateSummary([]);
+    return;
+  }
+
+  wrap.innerHTML = cart.map(item => `
+    <div class="cart-item" data-id="${item.productId}">
+      <div class="cart-item-img">
+        ${item.image ? `<img src="${item.image}" alt="${esc(item.name)}">` : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.3">💊</div>'}
+      </div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${esc(item.name)}</div>
+        <div class="cart-item-cat">${catLabel(item.category)}</div>
+        <div class="cart-item-row">
+          <div class="qty-picker" style="scale:.85;transform-origin:left">
+            <button class="qty-btn" onclick="changeItemQty('${item.productId}',-1)">−</button>
+            <input type="number" class="qty-input" value="${item.quantity}" min="1" max="10"
+              onchange="changeItemQty('${item.productId}',0,this.value)" style="width:44px">
+            <button class="qty-btn" onclick="changeItemQty('${item.productId}',1)">+</button>
+          </div>
+          <button class="btn-remove" onclick="removeItem('${item.productId}')">Remove</button>
+          <span class="cart-item-price">₦${(item.price * item.quantity).toLocaleString('en-NG')}</span>
+        </div>
+      </div>
+    </div>`).join('');
+
+  deliverySection.style.display = '';
+  payBtn.disabled = false;
+  updateSummary(cart);
+}
+
+function updateSummary(cart) {
+  const subtotal = cart.reduce((s,i) => s + i.price * i.quantity, 0);
+  const delivery = cart.length > 0 ? (subtotal >= 50000 ? 0 : 1500) : 0;
+  const total = subtotal + delivery;
+  document.getElementById('sum-subtotal').textContent = `₦${subtotal.toLocaleString('en-NG')}`;
+  document.getElementById('sum-delivery').textContent = delivery === 0 && cart.length ? 'Free' : `₦${delivery.toLocaleString('en-NG')}`;
+  document.getElementById('sum-total').textContent = `₦${total.toLocaleString('en-NG')}`;
+}
+
+function catLabel(cat) {
+  return {otc:'OTC Medicine',prescription:'Prescription',supplement:'Supplement',herbal:'Herbal',cosmetic:'Cosmetic',device:'Device',baby_care:'Baby Care',sexual_health:'Sexual Health'}[cat] || cat;
+}
+
+function changeItemQty(productId, delta, forcedVal) {
+  let cart = GCG.Cart.get();
+  const idx = cart.findIndex(c => c.productId === productId);
+  if (idx < 0) return;
+  if (forcedVal !== undefined) cart[idx].quantity = Math.max(1, parseInt(forcedVal) || 1);
+  else cart[idx].quantity = Math.max(1, cart[idx].quantity + delta);
+  GCG.Cart.save(cart);
+  renderCart();
+}
+
+function removeItem(productId) {
+  GCG.Cart.remove(productId);
+  renderCart();
+  showToast('Item removed');
+}
+
+// ── Paystack checkout ──
+async function handlePay() {
+  const cart = GCG.Cart.get();
+  if (!cart.length) return;
+
+  const name    = document.getElementById('delivery-name').value.trim();
+  const phone   = document.getElementById('delivery-phone').value.trim();
+  const address = document.getElementById('delivery-address').value.trim();
+  const city    = document.getElementById('delivery-city').value.trim();
+  const state   = document.getElementById('delivery-state').value;
+  if (!name || !phone || !address || !city || !state) {
+    showToast('Please fill in your delivery address'); return;
+  }
+
+  const subtotal = cart.reduce((s,i) => s + i.price * i.quantity, 0);
+  const delivery = subtotal >= 50000 ? 0 : 1500;
+  const total    = subtotal + delivery;
+  const user     = GCG.session.user;
+
+  document.getElementById('pay-btn').disabled = true;
+  document.getElementById('pay-btn').textContent = 'Initialising…';
+
+  try {
+    // 1. Initialize payment
+    const initData = await GCG._fetch('/payments/initialize', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: total,
+        email: user.email || `${user.id}@gcg.ng`,
+        orderType: 'products',
+        metadata: { cart: cart.map(i => ({ productId:i.productId, quantity:i.quantity })) },
+      }),
+    });
+    if (!initData.success) throw new Error(initData.message);
+
+    // 2. Open Paystack inline popup
+    const handler = PaystackPop.setup({
+      key: window.PAYSTACK_PUBLIC_KEY,
+      email: user.email || `${user.id}@gcg.ng`,
+      amount: total * 100,
+      ref: initData.data.reference,
+      currency: 'NGN',
+      label: `GCG Shop — ${cart.length} item${cart.length>1?'s':''}`,
+      onClose: () => {
+        document.getElementById('pay-btn').disabled = false;
+        document.getElementById('pay-btn').innerHTML = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> Pay with Paystack';
+        showToast('Payment cancelled');
+      },
+      callback: function(response) {
+        // Paystack requires a synchronous callback — run async work inside IIFE
+        (async () => {
+          try {
+            // 3. Verify on backend
+            const verifyData = await GCG._fetch('/payments/verify', {
+              method: 'POST',
+              body: JSON.stringify({ reference: response.reference }),
+            });
+            if (!verifyData.success) { showToast('Payment verification failed'); return; }
+
+            // 4. Create order
+            const orderData = await GCG._fetch('/orders', {
+              method: 'POST',
+              body: JSON.stringify({
+                orderType: 'products',
+                items: cart.map(i => ({ productId:i.productId, name:i.name, quantity:i.quantity })),
+                deliveryAddress: { name, phone, address, city, state },
+                buyerNote: document.getElementById('buyer-note').value,
+                paystackReference: response.reference,
+              }),
+            });
+            if (!orderData.success) { showToast('Order creation failed: ' + orderData.message); return; }
+
+            // 5. Clear cart and redirect
+            GCG.Cart.clear();
+            showToast('Payment successful! Order placed.');
+            setTimeout(() => { location.href = '/shop/orders'; }, 1500);
+          } catch(e) { showToast('Error: ' + e.message); }
+        })();
+      },
+    });
+    handler.openIframe();
+
+  } catch (err) {
+    showToast('Error: ' + err.message);
+    document.getElementById('pay-btn').disabled = false;
+    document.getElementById('pay-btn').innerHTML = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> Pay with Paystack';
+  }
+}
+
+// Pre-fill delivery name from session
+const sessionUser = GCG.session.user;
+if (sessionUser) {
+  const nameEl = document.getElementById('delivery-name');
+  if (nameEl) nameEl.value = `${sessionUser.firstName || ''} ${sessionUser.lastName || ''}`.trim();
+  const phoneEl = document.getElementById('delivery-phone');
+  if (phoneEl && sessionUser.phone) phoneEl.value = sessionUser.phone;
+}
+
+renderCart();
+</script>

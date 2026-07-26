@@ -1,0 +1,20 @@
+    </div><!-- /.auth-form-wrap -->
+  </div><!-- /.auth-right -->
+</div><!-- /.auth-page -->
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script src="/js/api.js?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>"></script>
+<script>
+let _toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+</script>

@@ -1,0 +1,197 @@
+<%- include('../partials/auth-header') %>
+
+<div style="display:flex; align-items:center; gap:12px; margin-bottom:24px;">
+        <div style="width:44px; height:44px; border-radius:12px; background:var(--cream); display:flex; align-items:center; justify-content:center; border:1px solid var(--border);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" stroke-width="1.5"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18" stroke-width="2"/></svg>
+        </div>
+        <div>
+          <h1 class="auth-title" style="font-size:28px; margin-bottom:4px;" id="otp-title">Verify your identity</h1>
+          <p style="font-size:13px; color:var(--mid);" id="otp-subtitle">Code sent to your phone and email</p>
+        </div>
+      </div>
+
+      <p class="auth-subtitle" id="otp-desc">Enter the 6-digit code sent to <strong style="color:var(--forest);" id="otp-dest">your registered number</strong>.</p>
+
+      <div class="otp-inputs">
+        <input type="text" class="otp-input" maxlength="1" oninput="otpMove(this, 0)" onkeydown="otpBack(event, 0)">
+        <input type="text" class="otp-input" maxlength="1" oninput="otpMove(this, 1)" onkeydown="otpBack(event, 1)">
+        <input type="text" class="otp-input" maxlength="1" oninput="otpMove(this, 2)" onkeydown="otpBack(event, 2)">
+        <input type="text" class="otp-input" maxlength="1" oninput="otpMove(this, 3)" onkeydown="otpBack(event, 3)">
+        <input type="text" class="otp-input" maxlength="1" oninput="otpMove(this, 4)" onkeydown="otpBack(event, 4)">
+        <input type="text" class="otp-input" maxlength="1" oninput="otpMove(this, 5)" onkeydown="otpBack(event, 5)">
+      </div>
+
+      <div class="form-security-note">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>This code confirms your identity. Never share it with anyone, including our staff.</span>
+      </div>
+
+      <button class="btn-submit" onclick="handleVerify()" style="margin-bottom:16px;">Verify &amp; Enter Portal →</button>
+
+      <p class="otp-resend">Didn't receive it? <a onclick="resendOTP()" style="cursor:pointer;">Resend code</a></p>
+      <% if (typeof isDev !== 'undefined' && isDev) { %>
+      <div id="dev-otp-box" style="margin-top:14px;padding:12px 16px;background:#fff3cd;border:1.5px dashed #ffc107;border-radius:10px;font-size:13px;color:#856404;">
+        <strong>🛠 Dev Mode</strong><span id="dev-otp-status"> — fetching OTP…</span>
+        <span id="dev-otp-value" style="margin-left:8px;font-family:monospace;font-size:20px;font-weight:700;letter-spacing:6px;color:#1a2e1e;"></span>
+        <button id="dev-retry-btn" onclick="showDevOTP()" style="margin-left:8px;padding:3px 10px;background:#ffc107;color:#000;border:none;border-radius:5px;cursor:pointer;font-size:12px;display:none">Retry</button>
+      </div>
+      <% } %>
+      <p class="otp-timer">Code expires in <span id="otp-timer">10:00</span></p>
+
+      <div style="margin-top:28px; text-align:center;">
+        <a id="back-link" href="/login" style="font-size:13px; color:var(--mid); text-decoration:none;">← Back to Sign In</a>
+      </div>
+<%- include('../partials/auth-footer') %>
+<script>
+// ── Read context (set by register/login pages) ──
+const _params  = new URLSearchParams(window.location.search);
+const purpose  = _params.get('purpose') || sessionStorage.getItem('gcg_otp_purpose') || 'login';
+const userId   = sessionStorage.getItem('gcg_otp_userId');
+const otpHint  = sessionStorage.getItem('gcg_otp_hint');
+
+// ── Guard: no userId = navigate back ──
+if (!userId) {
+  window.location.href = (purpose === 'verify') ? '/register' : '/login';
+}
+
+// ── Personalise UI ──
+if (purpose === 'verify') {
+  document.getElementById('otp-title').textContent    = 'Verify your account';
+  document.getElementById('otp-subtitle').textContent = 'One step to activate your account';
+  document.getElementById('back-link').href           = '/register';
+}
+const destEl = document.getElementById('otp-dest');
+if (destEl && otpHint) destEl.textContent = otpHint;
+
+// ── OTP inputs ──
+const otpInputs = document.querySelectorAll('.otp-input');
+
+function otpMove(el, i) {
+  el.value = el.value.replace(/[^0-9]/g, '');
+  if (el.value.length === 1 && i < 5) otpInputs[i + 1].focus();
+  // Auto-submit when all 6 digits entered
+  const code = [...otpInputs].map(x => x.value).join('');
+  if (code.length === 6) setTimeout(handleVerify, 300);
+}
+
+function otpBack(e, i) {
+  if (e.key === 'Backspace' && !e.target.value && i > 0) otpInputs[i - 1].focus();
+}
+
+// ── Verify OTP ──
+let _verifying = false; // prevent double-submit from auto-submit + button click
+async function handleVerify() {
+  if (_verifying) return;
+  const otp = [...otpInputs].map(x => x.value).join('');
+  if (otp.length < 6) { showToast('Please enter the complete 6-digit code'); return; }
+
+  _verifying = true;
+  const btn = document.querySelector('.btn-submit');
+  GCG.btnLoading(btn, true);
+
+  try {
+    const data = await GCG.AuthAPI.verifyOTP({ userId, otp, purpose });
+
+    // Tokens are in httpOnly cookies set by the server — save only the user for UI
+    GCG.session.setUser(data.data.user);
+
+    // Clean up one-time OTP state
+    ['gcg_otp_userId', 'gcg_otp_purpose', 'gcg_otp_hint'].forEach(k => {
+      sessionStorage.removeItem(k);
+    });
+
+    clearInterval(timerInterval);
+    showToast('Verified! Taking you to your portal…');
+    // Redirect based on role — admins go to /admin, clients go to /dashboard
+    const role = data.data.user?.role;
+    const dest = (role === 'admin' || role === 'super_admin') ? '/admin' : '/dashboard';
+    setTimeout(() => window.location.href = dest, 1000);
+
+  } catch (err) {
+    showToast(err.message || 'Invalid or expired code. Please try again.');
+    otpInputs.forEach(x => x.value = '');
+    otpInputs[0].focus();
+    GCG.btnLoading(btn, false);
+    _verifying = false;
+  }
+}
+
+// ── Resend OTP ──
+let _resending = false;
+async function resendOTP() {
+  if (_resending || secs > 540) { // prevent spam if < 60 secs used
+    showToast('Please wait before requesting a new code');
+    return;
+  }
+  _resending = true;
+  try {
+    await GCG.AuthAPI.resendOTP({ userId, purpose });
+    showToast('New code sent to your phone and email');
+    resetTimer();
+  } catch (err) {
+    showToast(err.message || 'Could not resend code. Please try again.');
+  } finally {
+    _resending = false;
+  }
+}
+
+// ── Countdown timer ──
+let secs = 600;
+let timerInterval;
+
+function resetTimer() {
+  secs = 600;
+  clearInterval(timerInterval);
+  startTimer();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secs--;
+    const m = Math.floor(secs / 60).toString().padStart(2, '0');
+    const s = (secs % 60).toString().padStart(2, '0');
+    const el = document.getElementById('otp-timer');
+    if (el) el.textContent = `${m}:${s}`;
+    if (secs <= 0) {
+      clearInterval(timerInterval);
+      if (el) el.textContent = 'Expired';
+      otpInputs.forEach(x => x.disabled = true);
+      showToast('Code expired. Please request a new one.');
+    }
+  }, 1000);
+}
+
+startTimer();
+otpInputs[0].focus();
+
+// ── Toast ──
+
+async function showDevOTP() {
+  const statusEl = document.getElementById('dev-otp-status');
+  const valEl    = document.getElementById('dev-otp-value');
+  const retryBtn = document.getElementById('dev-retry-btn');
+  if (!userId) { if(statusEl) statusEl.textContent = ' — no userId yet'; return; }
+  if (statusEl) statusEl.textContent = ' — fetching…';
+  if (retryBtn) retryBtn.style.display = 'none';
+  try {
+    const res  = await fetch('/api/v1/auth/dev-otp?userId=' + encodeURIComponent(userId));
+    const data = await res.json();
+    if (data.success) {
+      const otp = data.data.otp;
+      if (valEl)    valEl.textContent = otp;
+      if (statusEl) statusEl.textContent = ' — code: ';
+      document.querySelectorAll('.otp-input').forEach((el, i) => { if (otp[i]) el.value = otp[i]; });
+      setTimeout(handleVerify, 600);
+    } else {
+      if (statusEl) statusEl.textContent = ' — ' + data.message;
+      if (retryBtn) retryBtn.style.display = '';
+    }
+  } catch(e) {
+    if (statusEl) statusEl.textContent = ' — fetch failed';
+    if (retryBtn) retryBtn.style.display = '';
+  }
+}
+if (document.getElementById('dev-otp-box')) setTimeout(showDevOTP, 800);
+</script>
+</body>
+</html>

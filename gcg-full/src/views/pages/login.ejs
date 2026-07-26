@@ -1,0 +1,122 @@
+<%- include('../partials/auth-header') %>
+
+<!-- Page tabs -->
+      <div class="auth-tabs">
+        <div class="auth-tab" onclick="window.location='/register'">Create Account</div>
+        <div class="auth-tab active">Sign In</div>
+      </div>
+
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="auth-subtitle">Sign in to access your secure client portal and estate documents.</p>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="your@email.com" id="login-email">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <input type="password" placeholder="Your password" id="login-pass">
+          <span class="input-icon" onclick="togglePwd('login-pass')">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-bottom:18px;">
+        <a href="/forgot-password" style="font-size:13px; color:var(--sage); text-decoration:none;">Forgot password?</a>
+      </div>
+      <div class="form-security-note">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Protected with 256-bit encryption and secure session management.</span>
+      </div>
+      <button class="btn-submit" onclick="handleLogin()">Sign In Securely →</button>
+
+      <% if (process.env.GOOGLE_CLIENT_ID) { %>
+      <div style="display:flex;align-items:center;gap:12px;margin:18px 0 14px;">
+        <div style="flex:1;height:1px;background:var(--border,#e5e2d9);"></div>
+        <span style="font-size:12px;color:#8a9490;">or</span>
+        <div style="flex:1;height:1px;background:var(--border,#e5e2d9);"></div>
+      </div>
+      <div id="google-signin-btn" style="display:flex;justify-content:center;"></div>
+      <% } %>
+
+      <div class="auth-divider"><span>New to Green Courage?</span></div>
+      <p class="auth-switch"><a href="/register">Create your account</a></p>
+<%- include('../partials/auth-footer') %>
+<script>
+// Already authenticated? The access cookie will be present if the session is live.
+// We check the user object in localStorage as a fast indicator.
+// Already authenticated — redirect based on role
+const _loggedInUser = GCG.session.user;
+if (_loggedInUser) {
+  window.location.href = (_loggedInUser.role === 'admin' || _loggedInUser.role === 'super_admin')
+    ? '/admin' : '/dashboard';
+}
+
+function togglePwd(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+
+  if (!email || !pass) { showToast('Please enter your email and password'); return; }
+
+  const btn = document.querySelector('.btn-submit');
+  GCG.btnLoading(btn, true);
+
+  try {
+    const data = await GCG.AuthAPI.login({ email, password: pass });
+
+    if (data.data?.requiresOTP) {
+      sessionStorage.setItem('gcg_otp_userId',  data.data.userId);
+      sessionStorage.setItem('gcg_otp_purpose', 'login');
+      sessionStorage.setItem('gcg_otp_hint',    email);
+      showToast('Credentials verified. Sending OTP…');
+      setTimeout(() => window.location.href = '/otp?purpose=login', 1000);
+    }
+  } catch (err) {
+    // Backend sends 403 with code:'UNVERIFIED' for unverified accounts
+    if (err.status === 403 && err.data?.code === 'UNVERIFIED') {
+      sessionStorage.setItem('gcg_otp_userId',  err.data.data?.userId);
+      sessionStorage.setItem('gcg_otp_purpose', 'verify');
+      sessionStorage.setItem('gcg_otp_hint',    email);
+      showToast('Account not verified. A new code has been sent.');
+      setTimeout(() => window.location.href = '/otp?purpose=verify', 1200);
+    } else {
+      showToast(err.message || 'Login failed. Please check your credentials.');
+      GCG.btnLoading(btn, false);
+    }
+  }
+}
+
+// ── Google Sign-In ──
+window.GOOGLE_CLIENT_ID = '<%= process.env.GOOGLE_CLIENT_ID || "" %>';
+async function handleGoogleCredential(response) {
+  try {
+    const res = await GCG.AuthAPI.google(response.credential);
+    const u = res.data.user;
+    localStorage.setItem('gcg_user', JSON.stringify(u));
+    showToast(res.message || 'Signed in with Google');
+    const dest = (u.role === 'admin' || u.role === 'super_admin') ? '/admin' : '/dashboard';
+    setTimeout(() => { window.location.href = dest; }, 700);
+  } catch (err) {
+    showToast(err.message || 'Google sign-in failed');
+  }
+}
+if (window.GOOGLE_CLIENT_ID) {
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.async = true; s.defer = true;
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: window.GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+    google.accounts.id.renderButton(document.getElementById('google-signin-btn'),
+      { theme: 'outline', size: 'large', width: 320, text: 'continue_with' });
+  };
+  document.head.appendChild(s);
+}
+</script>
+</body>
+</html>

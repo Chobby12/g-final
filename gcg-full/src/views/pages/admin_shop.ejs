@@ -1,0 +1,688 @@
+<%- include('../partials/admin-header', { title: 'Marketplace', activePage: 'shop' }) %>
+
+<div class="a-page-header">
+  <div>
+    <h2 class="a-page-title">Marketplace</h2>
+    <p class="a-page-sub">Approve listings, manage orders, monitor shop revenue</p>
+  </div>
+  <button class="a-btn a-btn-primary" onclick="switchTab('add-product')">+ Add Product</button>
+</div>
+
+<!-- Stats -->
+<div class="a-stats-grid">
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon green"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><div class="a-stat-value" id="s-revenue">—</div><div class="a-stat-label">Total Revenue</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon blue"><svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg></div><div class="a-stat-value" id="s-orders">—</div><div class="a-stat-label">Total Orders</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon amber"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div><div class="a-stat-value" id="s-pending">—</div><div class="a-stat-label">Pending Approval</div></div></div>
+  <div class="a-card"><div class="a-stat"><div class="a-stat-icon mint"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V21H3V9.5z"/></svg></div><div class="a-stat-value" id="s-properties">—</div><div class="a-stat-label">Properties Listed</div></div></div>
+</div>
+
+<!-- Tabs -->
+<div class="a-filter-row">
+  <button class="a-filter-tab active" id="tab-btn-pending-products"   onclick="switchTab('pending-products')">⏳ Pending Approval</button>
+  <button class="a-filter-tab"        id="tab-btn-all-products"       onclick="switchTab('all-products')">📦 All Products</button>
+  <button class="a-filter-tab"        id="tab-btn-pending-properties" onclick="switchTab('pending-properties')">🏠 Properties</button>
+  <button class="a-filter-tab"        id="tab-btn-orders"             onclick="switchTab('orders')">🛒 Orders</button>
+  <button class="a-filter-tab"        id="tab-btn-add-product"        onclick="switchTab('add-product')">➕ Add Product</button>
+  <button class="a-filter-tab"        id="tab-btn-add-property"       onclick="switchTab('add-property')">🏠 Add Property</button>
+  <button class="a-filter-tab"        id="tab-btn-all-properties"     onclick="switchTab('all-properties')">📋 All Properties</button>
+</div>
+
+<!-- Pending products panel -->
+<div id="panel-pending-products">
+  <div class="a-card">
+    <div class="a-card-header"><div class="a-card-title">Products Awaiting Approval</div></div>
+    <div id="pending-products-body" style="overflow-x:auto">
+      <div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending properties panel -->
+<div id="panel-pending-properties" style="display:none">
+  <div class="a-card">
+    <div class="a-card-header"><div class="a-card-title">Properties Awaiting Approval</div></div>
+    <div id="pending-properties-body" style="overflow-x:auto">
+      <div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Orders panel -->
+<div id="panel-orders" style="display:none">
+  <div class="a-card">
+    <div class="a-card-header">
+      <div class="a-card-title">All Orders</div>
+      <select id="order-status-filter" onchange="loadOrders()" class="a-form-input" style="width:auto;font-size:12.5px;padding:5px 10px">
+        <option value="">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="paid">Paid</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="processing">Processing</option>
+        <option value="shipped">Shipped</option>
+        <option value="delivered">Delivered</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div id="orders-body" style="overflow-x:auto">
+      <div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Status update modal -->
+<div id="status-modal" class="a-modal-overlay" style="display:none" onclick="if(event.target===this)closeStatusModal()">
+  <div class="a-modal" style="max-width:400px">
+    <div class="a-modal-header"><span class="a-modal-title">Update Order Status</span><button class="a-modal-close" onclick="closeStatusModal()">×</button></div>
+    <div class="a-modal-body">
+      <input type="hidden" id="modal-order-id">
+      <div class="a-form-group">
+        <label class="a-form-label">New Status</label>
+        <select class="a-form-input" id="new-status">
+          <option value="confirmed">Confirmed</option>
+          <option value="processing">Processing</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="refunded">Refunded</option>
+        </select>
+      </div>
+      <div class="a-form-group">
+        <label class="a-form-label">Note (optional)</label>
+        <input class="a-form-input" id="status-note" placeholder="e.g. Tracking: NG123456">
+      </div>
+    </div>
+    <div class="a-modal-footer">
+      <button class="a-btn a-btn-ghost" onclick="closeStatusModal()">Cancel</button>
+      <button class="a-btn a-btn-primary" onclick="updateStatus()">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- All Products panel -->
+<div id="panel-all-products" style="display:none">
+  <div class="a-card">
+    <div class="a-card-header">
+      <div class="a-card-title">All Products</div>
+      <input type="text" id="product-search" placeholder="Search products…" class="a-form-input" style="width:220px;font-size:12.5px;" oninput="filterProducts(this.value)">
+    </div>
+    <div id="all-products-body" style="overflow-x:auto">
+      <div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Product panel -->
+<div id="panel-add-product" style="display:none">
+  <div class="a-card" style="max-width:760px">
+    <div class="a-card-header"><div class="a-card-title">Add New Product</div></div>
+    <form id="add-product-form" style="padding:24px;display:flex;flex-direction:column;gap:18px;" onsubmit="submitProduct(event)">
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <label class="a-form-label">Product Name *</label>
+          <input class="a-form-input" name="name" required placeholder="e.g. Vitamin C 1000mg (90 Tablets)">
+        </div>
+        <div>
+          <label class="a-form-label">Category *</label>
+          <select class="a-form-input" name="category" required>
+            <option value="">Select category</option>
+            <option value="otc">OTC Medicine</option>
+            <option value="prescription">Prescription</option>
+            <option value="supplement">Supplement</option>
+            <option value="herbal">Herbal</option>
+            <option value="cosmetic">Cosmetic</option>
+            <option value="device">Device</option>
+            <option value="baby_care">Baby Care</option>
+            <option value="sexual_health">Sexual Health</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="a-form-label">Description *</label>
+        <textarea class="a-form-input" name="description" required rows="3" placeholder="Full product description, benefits, usage instructions…" style="resize:vertical"></textarea>
+      </div>
+
+      <div>
+        <label class="a-form-label">Short Description</label>
+        <input class="a-form-input" name="shortDesc" placeholder="One-line summary shown on product card">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+        <div>
+          <label class="a-form-label">Price (₦) *</label>
+          <input class="a-form-input" name="price" type="number" min="0" step="0.01" required placeholder="2500">
+        </div>
+        <div>
+          <label class="a-form-label">Discount Price (₦)</label>
+          <input class="a-form-input" name="discountPrice" type="number" min="0" step="0.01" placeholder="Optional">
+        </div>
+        <div>
+          <label class="a-form-label">Stock *</label>
+          <input class="a-form-input" name="stock" type="number" min="0" required placeholder="100">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <label class="a-form-label">Unit</label>
+          <select class="a-form-input" name="unit">
+            <option value="pieces">Pieces</option>
+            <option value="tablets">Tablets</option>
+            <option value="capsules">Capsules</option>
+            <option value="ml">ml</option>
+            <option value="mg">mg</option>
+            <option value="sachets">Sachets</option>
+            <option value="tubes">Tubes</option>
+            <option value="bottles">Bottles</option>
+            <option value="packs">Packs</option>
+          </select>
+        </div>
+        <div>
+          <label class="a-form-label">Manufacturer</label>
+          <input class="a-form-input" name="manufacturer" placeholder="e.g. Emzor Pharmaceuticals">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <label class="a-form-label">NAFDAC Number</label>
+          <input class="a-form-input" name="nafdacNo" placeholder="e.g. A7-0140">
+        </div>
+        <div>
+          <label class="a-form-label">Dosage</label>
+          <input class="a-form-input" name="dosage" placeholder="e.g. 1 tablet twice daily">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--a-light)">
+          <input type="checkbox" name="isPrescriptionRequired" style="width:15px;height:15px;accent-color:var(--a-sage)">
+          Prescription required
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--a-light)">
+          <input type="checkbox" name="isFeatured" style="width:15px;height:15px;accent-color:var(--a-sage)">
+          Featured product
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--a-light)">
+          <input type="checkbox" name="isApproved" checked style="width:15px;height:15px;accent-color:var(--a-sage)">
+          Approve immediately
+        </label>
+      </div>
+
+      <div id="add-product-msg" style="display:none;padding:12px 16px;border-radius:8px;font-size:13.5px"></div>
+
+      <div style="display:flex;gap:12px">
+        <button type="submit" class="a-btn a-btn-primary" id="add-product-btn" style="padding:11px 28px;font-size:14px">Save Product</button>
+        <button type="button" class="a-btn a-btn-ghost" onclick="document.getElementById('add-product-form').reset()">Clear</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<script>
+let _activeTab = 'pending-products';
+let _allProducts = [];
+
+function switchTab(name) {
+  const tabs = ['pending-products','all-products','pending-properties','orders','add-product','add-property','all-properties'];
+  tabs.forEach(t => {
+    const panel = document.getElementById(`panel-${t}`);
+    const btn   = document.getElementById(`tab-btn-${t}`);
+    if (panel) panel.style.display = t === name ? '' : 'none';
+    if (btn)   btn.classList.toggle('active', t === name);
+  });
+  _activeTab = name;
+  if (name === 'pending-products'   && !document.getElementById('pending-products-body')?.dataset.loaded)   loadPendingProducts();
+  if (name === 'all-products'       && !document.getElementById('all-products-body')?.dataset.loaded)       loadAllProducts();
+  if (name === 'pending-properties' && !document.getElementById('pending-properties-body')?.dataset.loaded) loadPendingProperties();
+  if (name === 'all-properties'     && !document.getElementById('all-properties-body')?.dataset.loaded)     loadAllProperties();
+  if (name === 'orders')            loadOrders();
+}
+
+async function loadStats() {
+  try {
+    const [orderData, prodData, propData] = await Promise.all([
+      GCG._fetch('/orders/stats'),
+      GCG._fetch('/products/admin/pending'),
+      GCG._fetch('/properties/admin/pending'),
+    ]);
+    document.getElementById('s-revenue').textContent   = '₦' + (orderData.data?.totalRevenue||0).toLocaleString('en-NG');
+    document.getElementById('s-orders').textContent    = orderData.data?.totalOrders || 0;
+    document.getElementById('s-pending').textContent   = (prodData.data?.total||0) + (propData.data?.total||0);
+    document.getElementById('s-properties').textContent= propData.data?.total || 0;
+  } catch (e) { console.error(e); }
+}
+
+async function loadPendingProducts() {
+  const wrap = document.getElementById('pending-products-body');
+  wrap.innerHTML = '<div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>';
+  try {
+    const { data } = await GCG._fetch('/products/admin/pending');
+    if (!data.products.length) { wrap.innerHTML = '<div class="a-empty"><div class="a-empty-icon">✅</div><h3>All clear!</h3><p>No products pending approval</p></div>'; return; }
+    wrap.innerHTML = `<table class="a-table">
+      <thead><tr><th>Product</th><th>Seller</th><th>Category</th><th>Price</th><th>Stock</th><th>Submitted</th><th>Action</th></tr></thead>
+      <tbody>${data.products.map(p => `<tr>
+        <td class="cell-name">${esc(p.name)}${p.nafdacNo?`<div style="font-size:11px;color:var(--a-mid)">NAFDAC: ${p.nafdacNo}</div>`:''}</td>
+        <td style="color:var(--a-light)">${esc(p.seller?.firstName||'')} ${esc(p.seller?.lastName||'')}<div class="cell-mono">${esc(p.seller?.email||'')}</div></td>
+        <td>${p.category}</td>
+        <td class="cell-price">₦${p.price.toLocaleString('en-NG')}</td>
+        <td>${p.stock}</td>
+        <td class="cell-mono">${new Date(p.createdAt).toLocaleDateString('en-NG')}</td>
+        <td><div style="display:flex;gap:6px">
+          <button class="a-btn a-btn-approve a-btn-sm" onclick="approveItem('product','${p._id}',true,this)">Approve</button>
+          <button class="a-btn a-btn-reject a-btn-sm"  onclick="approveItem('product','${p._id}',false,this)">Reject</button>
+        </div></td>
+      </tr>`).join('')}</tbody></table>`;
+  } catch (err) { wrap.innerHTML = `<div class="a-empty"><p style="color:var(--a-red)">${esc(err.message)}</p></div>`; }
+}
+
+async function loadPendingProperties() {
+  const wrap = document.getElementById('pending-properties-body');
+  wrap.innerHTML = '<div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>';
+  try {
+    const { data } = await GCG._fetch('/properties/admin/pending');
+    if (!data.properties.length) { wrap.innerHTML = '<div class="a-empty"><div class="a-empty-icon">✅</div><h3>All clear!</h3><p>No properties pending approval</p></div>'; return; }
+    wrap.innerHTML = `<table class="a-table">
+      <thead><tr><th>Property</th><th>Seller</th><th>Type</th><th>Price</th><th>Location</th><th>Submitted</th><th>Action</th></tr></thead>
+      <tbody>${data.properties.map(p => `<tr>
+        <td class="cell-name">${esc(p.title)}</td>
+        <td style="color:var(--a-light)">${esc(p.seller?.firstName||'')} ${esc(p.seller?.lastName||'')}<div class="cell-mono">${esc(p.seller?.email||'')}</div></td>
+        <td>${p.type} / ${p.listingType}</td>
+        <td class="cell-price">₦${p.price.toLocaleString('en-NG')}</td>
+        <td>${p.location?.city||'—'}, ${p.location?.state||''}</td>
+        <td class="cell-mono">${new Date(p.createdAt).toLocaleDateString('en-NG')}</td>
+        <td><div style="display:flex;gap:6px">
+          <button class="a-btn a-btn-approve a-btn-sm" onclick="approveItem('property','${p._id}',true,this)">Approve</button>
+          <button class="a-btn a-btn-reject a-btn-sm"  onclick="approveItem('property','${p._id}',false,this)">Reject</button>
+        </div></td>
+      </tr>`).join('')}</tbody></table>`;
+  } catch (err) { wrap.innerHTML = `<div class="a-empty"><p style="color:var(--a-red)">${esc(err.message)}</p></div>`; }
+}
+
+async function approveItem(type, id, approve, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    await GCG._fetch(`/${type==='product'?'products':'properties'}/${id}/approve`, {
+      method: 'PATCH', body: JSON.stringify({ approve }),
+    });
+    showToast(`${type} ${approve ? 'approved ✓' : 'rejected'}`);
+    loadStats();
+    if (type === 'product') loadPendingProducts();
+    else loadPendingProperties();
+  } catch (err) { showToast(err.message, 'error'); btn.disabled = false; btn.textContent = approve ? 'Approve' : 'Reject'; }
+}
+
+async function loadOrders() {
+  const wrap = document.getElementById('orders-body');
+  wrap.innerHTML = '<div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>';
+  const status = document.getElementById('order-status-filter').value;
+  const params = new URLSearchParams({ page:1, limit:30 });
+  if (status) params.set('status', status);
+  try {
+    const { data } = await GCG._fetch('/orders?' + params);
+    const orders = data.orders || [];
+    wrap.innerHTML = orders.length ? `<table class="a-table">
+      <thead><tr><th>Order #</th><th>Buyer</th><th>Type</th><th>Total</th><th>Status</th><th>Date</th><th></th></tr></thead>
+      <tbody>${orders.map(o => `<tr>
+        <td class="cell-mono">${esc(o.orderNumber)}</td>
+        <td class="cell-name">${esc(o.buyer?.firstName||'')} ${esc(o.buyer?.lastName||'')}</td>
+        <td>${o.orderType==='products'?`🛒 Products (${o.items?.length||0})`:'🏠 Property Deposit'}</td>
+        <td class="cell-price">₦${o.total.toLocaleString('en-NG')}</td>
+        <td><span class="a-badge ${o.status}">${o.status}</span></td>
+        <td class="cell-mono">${new Date(o.createdAt).toLocaleDateString('en-NG')}</td>
+        <td><button class="a-btn a-btn-ghost a-btn-sm" onclick="openStatusModal('${o._id}')">Update</button></td>
+      </tr>`).join('')}</tbody></table>` :
+      '<div class="a-empty"><p>No orders found</p></div>';
+  } catch (err) { wrap.innerHTML = `<div class="a-empty"><p style="color:var(--a-red)">${esc(err.message)}</p></div>`; }
+}
+
+function openStatusModal(id) { document.getElementById('modal-order-id').value = id; document.getElementById('status-modal').style.display = 'flex'; }
+function closeStatusModal()   { document.getElementById('status-modal').style.display = 'none'; }
+
+async function updateStatus() {
+  const id     = document.getElementById('modal-order-id').value;
+  const status = document.getElementById('new-status').value;
+  const note   = document.getElementById('status-note').value.trim();
+  try {
+    await GCG._fetch(`/orders/${id}/status`, { method:'PATCH', body:JSON.stringify({ status, note }) });
+    showToast('Order updated to ' + status);
+    closeStatusModal();
+    loadOrders();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+// ── All Products ──
+async function loadAllProducts() {
+  const wrap = document.getElementById('all-products-body');
+  wrap.dataset.loaded = '1';
+  try {
+    // Admin can see all — use seller/mine as fallback; admins see all via admin/pending + active
+    const [approved, pending] = await Promise.all([
+      GCG._fetch('/products?limit=100&sort=-createdAt').then(d => d.data.products.map(p => ({...p, _approved: true}))),
+      GCG._fetch('/products/admin/pending').then(d => d.data.products.map(p => ({...p, _approved: false}))),
+    ]);
+    _allProducts = [...pending, ...approved];
+    renderAllProducts(_allProducts);
+  } catch(err) {
+    wrap.innerHTML = `<div style="padding:20px;color:var(--a-red)">${esc(err.message)}</div>`;
+  }
+}
+
+function renderAllProducts(products) {
+  const wrap = document.getElementById('all-products-body');
+  if (!products.length) {
+    wrap.innerHTML = '<div style="padding:30px;text-align:center;color:var(--a-mid)">No products found</div>';
+    return;
+  }
+  wrap.innerHTML = `<table class="a-table" style="min-width:700px"><thead><tr>
+    <th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th>
+  </tr></thead><tbody>${products.map(p => `<tr>
+    <td><div class="cell-name">${esc(p.name)}</div><div class="cell-mono" style="font-size:10px">${p.nafdacNo||''}</div></td>
+    <td style="font-size:12.5px;text-transform:capitalize">${p.category}</td>
+    <td class="cell-price">₦${p.price.toLocaleString('en-NG')}</td>
+    <td style="font-size:13px">${p.stock}</td>
+    <td>${p.isApproved
+      ? '<span class="a-badge verified">Approved</span>'
+      : '<span class="a-badge pending">Pending</span>'}</td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      ${!p.isApproved ? `<button class="a-btn a-btn-approve a-btn-sm" onclick="approveItem('product','${p._id}',true,this)">Approve</button>` : ''}
+      <button class="a-btn a-btn-reject a-btn-sm" onclick="deleteProduct('${p._id}',this)">Delete</button>
+    </td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+function filterProducts(q) {
+  const filtered = _allProducts.filter(p =>
+    p.name.toLowerCase().includes(q.toLowerCase()) ||
+    p.category.toLowerCase().includes(q.toLowerCase())
+  );
+  renderAllProducts(filtered);
+}
+
+async function deleteProduct(id, btn) {
+  if (!confirm('Delete this product?')) return;
+  btn.disabled = true;
+  try {
+    await GCG._fetch(`/products/${id}`, { method:'DELETE' });
+    showToast('Product deleted');
+    loadAllProducts();
+  } catch(err) { showToast(err.message); btn.disabled = false; }
+}
+
+// ── Add Product ──
+async function submitProduct(e) {
+  e.preventDefault();
+  const form = e.target;
+  const btn  = document.getElementById('add-product-btn');
+  const msg  = document.getElementById('add-product-msg');
+
+  const body = {
+    name:                  form.name.value.trim(),
+    category:              form.category.value,
+    description:           form.description.value.trim(),
+    shortDesc:             form.shortDesc.value.trim(),
+    price:                 +form.price.value,
+    discountPrice:         form.discountPrice.value ? +form.discountPrice.value : undefined,
+    stock:                 +form.stock.value,
+    unit:                  form.unit.value,
+    manufacturer:          form.manufacturer.value.trim(),
+    nafdacNo:              form.nafdacNo.value.trim(),
+    dosage:                form.dosage.value.trim(),
+    isPrescriptionRequired:form.isPrescriptionRequired.checked,
+    isFeatured:            form.isFeatured.checked,
+    isApproved:            form.isApproved.checked,
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  msg.style.display = 'none';
+
+  try {
+    await GCG._fetch('/products', { method:'POST', body:JSON.stringify(body) });
+
+    msg.style.cssText = 'display:block;background:#d1fae5;color:#065f46;padding:12px 16px;border-radius:8px;font-size:13.5px';
+    msg.textContent = `✓ "${esc(body.name)}" added successfully!`;
+    form.reset();
+    form.isApproved.checked = true; // reset default
+    // Reload all products tab data
+    document.getElementById('all-products-body').dataset.loaded = '';
+  } catch(err) {
+    msg.style.cssText = 'display:block;background:#fee2e2;color:#b91c1c;padding:12px 16px;border-radius:8px;font-size:13.5px';
+    msg.textContent = `✗ ${esc(err.message)}`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Save Product';
+}
+
+loadStats();
+loadPendingProducts();
+
+// ── All Properties ──────────────────────────────────────
+async function loadAllProperties() {
+  const wrap = document.getElementById('all-properties-body');
+  if (!wrap) return;
+  wrap.dataset.loaded = '1';
+  wrap.innerHTML = '<div style="padding:30px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>';
+  const search = document.getElementById('prop-search')?.value?.trim() || '';
+  const type   = document.getElementById('prop-filter-type')?.value   || '';
+  const status = document.getElementById('prop-filter-status')?.value || '';
+  const params = new URLSearchParams({ limit:50 });
+  if(search) params.set('search', search);
+  if(type)   params.set('type', type);
+  if(status) params.set('status', status);
+  try {
+    const { data } = await GCG._fetch('/properties/admin/all?' + params);
+    const props = data.properties || [];
+    if(!props.length) {
+      wrap.innerHTML = '<div class="a-empty"><div class="a-empty-icon">🏠</div><h3>No properties found</h3></div>';
+      return;
+    }
+    wrap.innerHTML = `<table class="a-table">
+      <thead><tr><th>Property</th><th>Type</th><th>Price</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${props.map(p => `<tr>
+        <td>
+          ${p.thumbnail ? `<img src="${p.thumbnail}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle">` : ''}
+          ${esc(p.title)}${p.isFeatured ? ' <span class="a-badge" style="font-size:10px">⭐</span>' : ''}
+        </td>
+        <td style="text-transform:capitalize">${p.type||'—'} / ${p.listingType||'—'}</td>
+        <td>₦${(p.price||0).toLocaleString('en-NG')}</td>
+        <td style="font-size:12px;color:var(--a-light)">${p.location?.city||'—'}${p.location?.state?', '+p.location.state:''}</td>
+        <td><span class="a-badge ${p.isApproved&&p.isActive?'verified':!p.isApproved?'pending':'flagged'}">${p.isApproved&&p.isActive?'Live':!p.isApproved?'Pending':'Inactive'}</span></td>
+        <td>
+          ${!p.isApproved ? `<button class="a-btn a-btn-approve a-btn-sm" onclick="approveItem('property','${p._id}',true,this)">Approve</button>` : `<button class="a-btn a-btn-ghost a-btn-sm" onclick="togglePropActive('${p._id}',${!p.isActive},this)">${p.isActive?'Deactivate':'Activate'}</button>`}
+          <button class="a-btn a-btn-reject a-btn-sm" onclick="deleteProp('${p._id}',this)" style="margin-left:4px">Delete</button>
+        </td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  } catch(err) {
+    wrap.innerHTML = `<div class="a-empty"><p style="color:var(--a-red)">${esc(err.message)}</p></div>`;
+  }
+}
+
+async function togglePropActive(id, val, btn) {
+  btn.disabled = true;
+  try {
+    await GCG._fetch(`/properties/${id}`, { method:'PATCH', body:JSON.stringify({ isActive:val }) });
+    showToast('Property ' + (val ? 'activated' : 'deactivated'));
+    loadAllProperties(); loadStats();
+  } catch(e) { showToast(e.message); btn.disabled = false; }
+}
+
+async function deleteProp(id, btn) {
+  if(!confirm('Delete this property? Cannot be undone.')) return;
+  btn.disabled = true;
+  try {
+    await GCG._fetch(`/properties/${id}`, { method:'DELETE' });
+    showToast('Property deleted'); loadAllProperties(); loadStats();
+  } catch(e) { showToast(e.message); btn.disabled = false; }
+}
+</script>
+
+<!-- ── All Properties Panel ── -->
+<div id="panel-all-properties" style="display:none">
+  <div class="a-card">
+    <div class="a-card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div class="a-card-title">All Property Listings</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="prop-search" class="a-form-input" style="width:180px;padding:7px 12px;font-size:13px" placeholder="Search…" oninput="loadAllProperties()">
+        <select id="prop-filter-type" class="a-form-input" style="width:130px;padding:7px 12px;font-size:13px" onchange="loadAllProperties()">
+          <option value="">All Types</option>
+          <option value="residential">Residential</option>
+          <option value="commercial">Commercial</option>
+          <option value="land">Land</option>
+          <option value="shortlet">Shortlet</option>
+        </select>
+        <select id="prop-filter-status" class="a-form-input" style="width:130px;padding:7px 12px;font-size:13px" onchange="loadAllProperties()">
+          <option value="">All Statuses</option>
+          <option value="approved">Approved</option>
+          <option value="pending">Pending</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        <button class="a-btn a-btn-primary" onclick="switchTab('add-property')">+ Add Property</button>
+      </div>
+    </div>
+    <div id="all-properties-body" style="overflow-x:auto"></div>
+  </div>
+</div>
+
+<!-- ── Add Property Panel ── -->
+<div id="panel-add-property" style="display:none">
+  <div class="a-card" style="max-width:860px">
+    <div class="a-card-header"><div class="a-card-title">Add New Property Listing</div></div>
+    <form id="add-property-form" style="padding:24px;display:flex;flex-direction:column;gap:18px" onsubmit="submitProperty(event)">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div style="grid-column:1/-1">
+          <label class="a-form-label">Property Title *</label>
+          <input class="a-form-input" name="title" required placeholder="e.g. 4-Bedroom Duplex, Lekki Phase 1">
+        </div>
+        <div>
+          <label class="a-form-label">Property Type *</label>
+          <select class="a-form-input" name="type" required>
+            <option value="">Select type</option>
+            <option value="residential">Residential</option>
+            <option value="commercial">Commercial</option>
+            <option value="land">Land</option>
+            <option value="shortlet">Shortlet</option>
+            <option value="industrial">Industrial</option>
+          </select>
+        </div>
+        <div>
+          <label class="a-form-label">Listing Type *</label>
+          <select class="a-form-input" name="listingType" required>
+            <option value="">Select</option>
+            <option value="sale">For Sale</option>
+            <option value="rent">For Rent</option>
+            <option value="shortlet">Shortlet</option>
+            <option value="lease">Lease</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="a-form-label">Description *</label>
+        <textarea class="a-form-input" name="description" required rows="3" placeholder="Full property description…"></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+        <div><label class="a-form-label">Price (₦) *</label><input class="a-form-input" name="price" type="number" min="0" required></div>
+        <div><label class="a-form-label">Deposit Amount (₦)</label><input class="a-form-input" name="depositAmount" type="number" min="0"></div>
+        <div><label class="a-form-label">Area (sqm)</label><input class="a-form-input" name="areaSqm" type="number" min="0"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div><label class="a-form-label">City *</label><input class="a-form-input" name="city" required placeholder="e.g. Lekki"></div>
+        <div><label class="a-form-label">State *</label><input class="a-form-input" name="state" required placeholder="e.g. Lagos"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        <div><label class="a-form-label">Bedrooms</label><input class="a-form-input" name="bedrooms" type="number" min="0"></div>
+        <div><label class="a-form-label">Bathrooms</label><input class="a-form-input" name="bathrooms" type="number" min="0"></div>
+        <div><label class="a-form-label">Toilets</label><input class="a-form-input" name="toilets" type="number" min="0"></div>
+        <div><label class="a-form-label">Parking</label><input class="a-form-input" name="parkingSpaces" type="number" min="0"></div>
+      </div>
+      <div>
+        <label class="a-form-label">Thumbnail Image URL</label>
+        <div style="display:flex;gap:8px">
+          <input class="a-form-input" name="thumbnail" id="prop-thumbnail-url" placeholder="https://images.unsplash.com/…" style="flex:1"
+                 oninput="const i=document.getElementById('prop-thumb-img');i.src=this.value;document.getElementById('prop-thumb-preview').style.display=this.value.startsWith('http')?'':'none'">
+          <button type="button" class="a-btn a-btn-ghost" onclick="document.getElementById('prop-img-input').click()">Upload</button>
+          <input type="file" id="prop-img-input" accept="image/*" style="display:none" onchange="uploadPropImage(this)">
+        </div>
+        <div id="prop-thumb-preview" style="display:none;margin-top:8px">
+          <img id="prop-thumb-img" style="height:100px;border-radius:8px;object-fit:cover;border:1px solid var(--a-border)">
+        </div>
+      </div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--a-light);cursor:pointer">
+          <input type="checkbox" name="isFeatured" style="accent-color:var(--a-sage)"> Featured listing
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--a-light);cursor:pointer">
+          <input type="checkbox" name="isApproved" checked style="accent-color:var(--a-sage)"> Approve immediately
+        </label>
+      </div>
+      <div id="add-property-msg" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px"></div>
+      <div style="display:flex;gap:10px">
+        <button type="submit" class="a-btn a-btn-primary" id="add-prop-btn">List Property</button>
+        <button type="button" class="a-btn a-btn-ghost" onclick="this.form.reset();document.getElementById('prop-thumb-preview').style.display='none'">Clear</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+async function uploadPropImage(input) {
+  const file = input.files[0]; if(!file) return;
+  const urlInput = document.getElementById('prop-thumbnail-url');
+  urlInput.placeholder = 'Uploading…';
+  try {
+    const fd = new FormData(); fd.append('images', file); fd.append('entityType','properties');
+    const res = await fetch('/api/v1/uploads/images',{method:'POST',credentials:'include',body:fd});
+    const data = await res.json();
+    if(data.success) {
+      urlInput.value = data.data.thumbnail;
+      document.getElementById('prop-thumb-img').src = data.data.thumbnail;
+      document.getElementById('prop-thumb-preview').style.display = '';
+      showToast('Image uploaded ✓');
+    } else showToast('Upload failed: '+data.message);
+  } catch(e) { showToast('Upload error: '+e.message); }
+  urlInput.placeholder = 'https://…'; input.value = '';
+}
+
+async function submitProperty(e) {
+  e.preventDefault();
+  const form = e.target;
+  const btn  = document.getElementById('add-prop-btn');
+  const msg  = document.getElementById('add-property-msg');
+  btn.disabled = true; btn.textContent = 'Saving…'; msg.style.display = 'none';
+  const body = {
+    title: form.title.value.trim(), type: form.type.value,
+    listingType: form.listingType.value, description: form.description.value.trim(),
+    price: +form.price.value, isActive: true, status: 'available',
+    location: { city: form.city.value.trim(), state: form.state.value.trim(), country: 'Nigeria' },
+    depositAmount:  form.depositAmount.value  ? +form.depositAmount.value  : undefined,
+    areaSqm:        form.areaSqm.value        ? +form.areaSqm.value        : undefined,
+    bedrooms:       form.bedrooms.value       ? +form.bedrooms.value       : undefined,
+    bathrooms:      form.bathrooms.value      ? +form.bathrooms.value      : undefined,
+    toilets:        form.toilets.value        ? +form.toilets.value        : undefined,
+    parkingSpaces:  form.parkingSpaces.value  ? +form.parkingSpaces.value  : undefined,
+    thumbnail:      form.thumbnail.value.trim() || undefined,
+    isFeatured:     form.isFeatured.checked,
+    isApproved:     form.isApproved.checked,
+  };
+  try {
+    await GCG._fetch('/properties', { method:'POST', body:JSON.stringify(body) });
+    msg.style.cssText = 'display:block;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:8px;font-size:13px';
+    msg.textContent = `✓ "${esc(body.title)}" listed successfully!`;
+    form.reset(); document.getElementById('prop-thumb-preview').style.display = 'none';
+    form.isApproved.checked = true; loadStats();
+  } catch(err) {
+    msg.style.cssText = 'display:block;background:#fee2e2;color:#b91c1c;padding:10px 14px;border-radius:8px;font-size:13px';
+    msg.textContent = '✗ ' + err.message;
+  }
+  btn.disabled = false; btn.textContent = 'List Property';
+}
+
+// Lazy load
+const _origSwitch = switchTab;
+</script>
+
+<%- include('../partials/admin-footer') %>

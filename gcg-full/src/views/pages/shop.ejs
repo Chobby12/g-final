@@ -1,0 +1,263 @@
+<%- include('../partials/portal-header', { title: 'Pharmacy & Supplements', activePage: 'shop' }) %>
+<link rel="stylesheet" href="/css/shop.css?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>">
+<div class="portal-content">
+
+<div class="shop-header">
+  <div>
+    <h1>Pharmacy &amp; Supplements</h1>
+    <p>Quality OTC medicines, prescription drugs, herbal remedies &amp; wellness supplements</p>
+  </div>
+  <a href="/seller" style="padding:10px 22px;background:var(--forest);color:var(--gold);border-radius:10px;font-size:13.5px;text-decoration:none;font-weight:500;">+ List a Product</a>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <div class="filter-bar-search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="search-input" placeholder="Search medicines, supplements…" autocomplete="off">
+  </div>
+  <select class="filter-select" id="sort-select">
+    <option value="-createdAt">Latest</option>
+    <option value="price">Price: Low–High</option>
+    <option value="-price">Price: High–Low</option>
+    <option value="-avgRating">Top Rated</option>
+    <option value="-totalSold">Best Selling</option>
+  </select>
+  <select class="filter-select" id="price-select">
+    <option value="">Any price</option>
+    <option value="0-5000">Under ₦5,000</option>
+    <option value="5000-20000">₦5,000 – ₦20,000</option>
+    <option value="20000-50000">₦20,000 – ₦50,000</option>
+    <option value="50000-">Above ₦50,000</option>
+  </select>
+</div>
+
+<!-- Category tabs -->
+<div class="filter-tabs" id="cat-tabs" style="margin-bottom:24px;">
+  <button class="filter-tab active" data-cat="">All Products</button>
+  <button class="filter-tab" data-cat="otc">OTC Medicines</button>
+  <button class="filter-tab" data-cat="prescription">Prescription</button>
+  <button class="filter-tab" data-cat="supplement">Supplements</button>
+  <button class="filter-tab" data-cat="herbal">Herbal</button>
+  <button class="filter-tab" data-cat="cosmetic">Cosmetic</button>
+  <button class="filter-tab" data-cat="device">Devices</button>
+  <button class="filter-tab" data-cat="baby_care">Baby Care</button>
+</div>
+
+<!-- Grid -->
+<div id="products-grid" class="product-grid">
+  <!-- Loading skeletons -->
+  <% for(let i=0;i<8;i++) { %><div class="skeleton skeleton-card"></div><% } %>
+</div>
+
+<div id="pagination-wrap" style="display:flex;justify-content:center;gap:8px;margin-top:8px;"></div>
+
+</div><!-- /.portal-content -->
+<%- include('../partials/portal-footer') %>
+<script>
+let currentPage = 1;
+let activeCategory = '';
+let activeSort = '-createdAt';
+let searchQuery = '';
+let priceFilter = { min: '', max: '' };
+let searchTimer;
+
+const grid = document.getElementById('products-grid');
+const paginationWrap = document.getElementById('pagination-wrap');
+
+// Safety check - if grid is null, something is very wrong
+if (!grid) {
+  console.error('GCG: #products-grid element not found in DOM');
+}
+
+// ── Category tabs ──
+document.getElementById('cat-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-tab');
+  if (!btn) return;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  activeCategory = btn.dataset.cat;
+  currentPage = 1;
+  fetchProducts();
+});
+
+// ── Search ──
+document.getElementById('search-input').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchQuery = e.target.value.trim();
+    currentPage = 1;
+    fetchProducts();
+  }, 350);
+});
+
+// ── Sort ──
+document.getElementById('sort-select').addEventListener('change', e => {
+  activeSort = e.target.value;
+  currentPage = 1;
+  fetchProducts();
+});
+
+// ── Price filter ──
+document.getElementById('price-select').addEventListener('change', e => {
+  const v = e.target.value;
+  if (!v) { priceFilter = { min: '', max: '' }; }
+  else {
+    const parts = v.split('-');
+    priceFilter = { min: parts[0] || '', max: parts[1] || '' };
+  }
+  currentPage = 1;
+  fetchProducts();
+});
+
+// ── Fetch products ──
+async function fetchProducts() {
+  if (!grid) { console.error('GCG: grid not found'); return; }
+  grid.innerHTML = Array(8).fill('<div class="skeleton skeleton-card"></div>').join('');
+  const params = new URLSearchParams({ page: currentPage, limit: 16, sort: activeSort });
+  if (activeCategory) params.set('category', activeCategory);
+  if (searchQuery)    params.set('search', searchQuery);
+  if (priceFilter.min) params.set('minPrice', priceFilter.min);
+  if (priceFilter.max) params.set('maxPrice', priceFilter.max);
+
+  try {
+    const url = `/api/v1/products?${params}`;
+    console.log('GCG: fetching', url);
+    // Use raw fetch for this public endpoint to avoid auth redirect issues
+    const res = await fetch(url, { credentials: 'include' });
+    const data = await res.json().catch(() => ({}));
+    console.log('GCG: products response', data);
+    if (!data || !data.success) throw new Error(data?.message || 'Server returned an error');
+    const products = data.data?.products || [];
+    console.log('GCG: rendering', products.length, 'products');
+    renderProducts(products);
+    renderPagination(data.data);
+  } catch (err) {
+    console.error('GCG: fetchProducts error', err);
+    if (!grid) return;
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;">
+      <div style="font-size:48px;margin-bottom:12px">💊</div>
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:8px">Could not load products</h3>
+      <p style="font-size:13.5px;color:var(--light);margin-bottom:8px">${err.message}</p>
+      <p style="font-size:12px;color:var(--light);margin-bottom:20px">Run <code style="background:#f0f0f0;padding:2px 6px;border-radius:4px">npm run seed</code> in your terminal to populate the database, then refresh.</p>
+      <button onclick="fetchProducts()" style="padding:10px 24px;background:var(--forest);color:var(--cream);border:none;border-radius:8px;font-size:13.5px;cursor:pointer;">Try Again</button>
+    </div>`;
+  }
+}
+
+function renderProducts(products) {
+  if (!products.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;">
+      <div style="font-size:48px;margin-bottom:12px">💊</div>
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:8px">No products found</h3>
+      <p style="font-size:13.5px;color:var(--light)">Try a different search or category</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = products.map(p => {
+    const price = p.discountPrice && p.discountPrice < p.price ? p.discountPrice : p.price;
+    const badge = p.isPrescriptionRequired
+      ? '<span class="product-card-badge badge-rx">Rx</span>'
+      : p.discountPrice && p.discountPrice < p.price
+        ? `<span class="product-card-badge badge-discount">-${Math.round((p.price-p.discountPrice)/p.price*100)}%</span>`
+        : p.isFeatured ? '<span class="product-card-badge badge-featured">Featured</span>' : '';
+    const stars = '★'.repeat(Math.round(p.avgRating || 0)) + '☆'.repeat(5 - Math.round(p.avgRating || 0));
+    const cart = GCG.Cart ? GCG.Cart.get() : [];
+    const inCart = cart.some(c => c.productId === p._id);
+    return `<div class="product-card" onclick="location.href='/shop/product/${p._id}'">
+      <div class="product-card-img">
+        ${p.thumbnail ? `<img src="${p.thumbnail}" alt="${esc(p.name)}" loading="lazy" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div class=\\'img-placeholder\\'>💊</div>')">` : '<div class="img-placeholder">💊</div>'}
+        ${badge}
+      </div>
+      <div class="product-card-body">
+        <div class="product-card-cat">${catLabel(p.category)}</div>
+        <div class="product-card-name">${esc(p.name)}</div>
+        <div class="product-card-rating">
+          <span class="stars">${stars}</span>
+          <span class="rating-count">${p.reviewCount > 0 ? `(${p.reviewCount})` : 'No reviews'}</span>
+        </div>
+        <div class="product-card-footer">
+          <div class="product-price">
+            <span class="product-price-current">₦${price.toLocaleString('en-NG')}</span>
+            ${p.discountPrice && p.discountPrice < p.price ? `<span class="product-price-original">₦${p.price.toLocaleString('en-NG')}</span>` : ''}
+          </div>
+          <button class="btn-cart ${inCart ? 'added' : ''}" onclick="event.stopPropagation();addToCart('${p._id}','${escAttr(p.name)}',${price},'${p.thumbnail||''}','${p.category}',this)"
+            title="${p.stock < 1 ? 'Out of stock' : 'Add to cart'}" ${p.stock < 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>
+            <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPagination({ page, pages }) {
+  paginationWrap.innerHTML = '';
+  if (pages <= 1) return;
+  for (let i = 1; i <= pages; i++) {
+    const btn = document.createElement('button');
+    btn.textContent = i;
+    btn.style.cssText = `padding:8px 14px;border-radius:8px;border:1.5px solid ${i===page?'var(--forest)':'var(--border-mid)'};background:${i===page?'var(--forest)':'white'};color:${i===page?'var(--gold)':'var(--charcoal)'};cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;`;
+    btn.onclick = () => { currentPage = i; fetchProducts(); window.scrollTo({top:0,behavior:'smooth'}); };
+    paginationWrap.appendChild(btn);
+  }
+}
+
+function catLabel(cat) {
+  return {otc:'OTC Medicine',prescription:'Prescription',supplement:'Supplement',herbal:'Herbal',cosmetic:'Cosmetic',device:'Device',baby_care:'Baby Care',sexual_health:'Sexual Health'}[cat] || cat;
+}
+
+function addToCart(productId, name, price, image, category, btn) {
+  const item = { productId, name, price, image, category, quantity: 1 };
+  const cart = GCG.Cart ? GCG.Cart.add(item) : null;
+  if (cart !== null) {
+    btn.classList.add('added');
+    if (typeof _updateCartBadge === 'function') _updateCartBadge();
+    else updateCartBadge();
+    showToast(`${esc(name.substring(0,30))} added to cart`);
+  }
+}
+
+function updateCartBadge() {
+  const badge = document.getElementById('cart-count-badge');
+  if (!badge) return;
+  const total = GCG.Cart ? GCG.Cart.count() : 0;
+  badge.textContent = total;
+  badge.style.display = total > 0 ? '' : 'none';
+}
+
+// ── Cart helper attached to GCG namespace ──
+// ── Cart helper — use api.js version if already defined (it has more methods) ──
+GCG.Cart = GCG.Cart || {
+  _key: 'gcg_cart',
+  get() { try { return JSON.parse(localStorage.getItem(this._key)) || []; } catch { return []; } },
+  save(cart) { localStorage.setItem(this._key, JSON.stringify(cart)); },
+  add(item) {
+    const cart = this.get();
+    const idx = cart.findIndex(c => c.productId === item.productId);
+    if (idx >= 0) cart[idx].quantity += 1;
+    else cart.push(item);
+    this.save(cart);
+    return cart;
+  },
+  count() { return this.get().reduce((s, i) => s + i.quantity, 0); },
+  clear() { localStorage.removeItem(this._key); },
+};
+
+// If products don't load in 5 seconds, force an error message
+const _shopTimeout = setTimeout(() => {
+  if (grid && grid.querySelector('.skeleton')) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;">
+      <div style="font-size:48px;margin-bottom:12px">⚠️</div>
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--forest);margin-bottom:8px">Loading timed out</h3>
+      <p style="font-size:13.5px;color:var(--light);margin-bottom:8px">The server did not respond in time. Check your terminal for errors.</p>
+      <p style="font-size:12px;color:var(--light);margin-bottom:20px">Make sure you ran <code style="background:#f0f0f0;padding:2px 6px;border-radius:4px">npm run seed</code> after extracting the new zip.</p>
+      <button onclick="fetchProducts()" style="padding:10px 24px;background:var(--forest);color:var(--cream);border:none;border-radius:8px;font-size:13.5px;cursor:pointer;margin-right:8px;">Try Again</button>
+      <a href="/api/v1/products" target="_blank" style="padding:10px 24px;background:white;color:var(--forest);border:1px solid var(--border-mid);border-radius:8px;font-size:13.5px;text-decoration:none;">Test API ↗</a>
+    </div>`;
+  }
+}, 5000);
+
+fetchProducts().then(() => clearTimeout(_shopTimeout)).catch(() => clearTimeout(_shopTimeout));
+updateCartBadge();
+</script>

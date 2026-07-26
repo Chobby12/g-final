@@ -1,0 +1,894 @@
+<%- include('../partials/portal-header') %>
+
+<style>
+/* ── Dashboard Vault Section ── */
+.dash-vault-section { margin-top:28px;padding:0; }
+.dash-vault-header { display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px; }
+.dash-vault-title { font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--deep);margin-bottom:4px; }
+.dash-vault-sub { font-size:13px;color:var(--light); }
+
+/* Category cards */
+.dash-vault-cats { display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:24px; }
+.dash-cat-card { background:white;border:1.5px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s; }
+.dash-cat-card:hover { border-color:var(--sage);transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.08); }
+.dash-cat-card.locked { opacity:.65;cursor:not-allowed; }
+.dash-cat-icon { width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px; }
+.dash-cat-icon svg { width:18px;height:18px;fill:none;stroke-width:1.6; }
+.dash-cat-name { font-size:13px;font-weight:600;color:var(--deep);margin-bottom:3px; }
+.dash-cat-count { font-size:11.5px;color:var(--light); }
+.dash-cat-skeleton { height:110px;background:linear-gradient(90deg,var(--off-white) 25%,white 50%,var(--off-white) 75%);background-size:200% 100%;border-radius:12px;animation:shimmer 1.4s infinite; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* Recent docs */
+.dash-vault-recent { background:white;border:1px solid var(--border);border-radius:14px;overflow:hidden; }
+.dash-vault-recent-head { display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px; font-size:14px;font-weight:600;color:var(--charcoal); }
+.dash-doc-filter-tabs { display:flex;gap:6px;flex-wrap:wrap; }
+.dash-doc-tab { padding:5px 12px;border:1px solid var(--border);background:white;border-radius:20px;font-size:12px;color:var(--mid);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s; }
+.dash-doc-tab.active { background:var(--forest);color:var(--gold);border-color:var(--forest); }
+.dash-doc-tab:hover:not(.active) { border-color:var(--sage);color:var(--sage); }
+
+/* Doc list rows */
+.dash-doc-row { display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--border);transition:background .15s; }
+.dash-doc-row:last-child { border-bottom:none; }
+.dash-doc-row:hover { background:var(--off-white); }
+.dash-doc-file-icon { width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+.dash-doc-file-icon svg { width:16px;height:16px;fill:none;stroke-width:1.6; }
+.dash-doc-info { flex:1;min-width:0; }
+.dash-doc-name { font-size:13.5px;font-weight:500;color:var(--deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px; }
+.dash-doc-meta { font-size:11.5px;color:var(--light); }
+.dash-doc-badge { font-size:11px;padding:2px 9px;border-radius:20px;font-weight:500;flex-shrink:0; }
+.dash-doc-badge.pending { background:rgba(247,215,148,.25);color:#927a24; }
+.dash-doc-badge.verified { background:rgba(74,124,84,.12);color:var(--sage); }
+.dash-doc-badge.rejected,.dash-doc-badge.flagged { background:rgba(185,28,28,.08);color:#b91c1c; }
+.dash-doc-badge.under_review { background:#e8f0fe;color:#1a73e8; }
+.dash-doc-actions { display:flex;gap:6px;flex-shrink:0; }
+.dash-doc-btn { width:28px;height:28px;border:1px solid var(--border);background:white;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center; }
+.dash-doc-btn svg { width:12px;height:12px;fill:none;stroke:var(--mid);stroke-width:2; }
+.dash-doc-btn:hover { background:var(--off-white); }
+.dash-doc-btn.del:hover { background:#fff1f1; }
+.dash-doc-btn.del:hover svg { stroke:#b91c1c; }
+</style>
+
+
+<div class="portal-topbar">
+      <div class="topbar-breadcrumb">
+        <span>Portal</span>
+        <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        <strong>Dashboard</strong>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-notif" onclick="toggleNotifPanel()">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div class="notif-dot"></div>
+        </div>
+        <div class="topbar-help" onclick="window.location.href='mailto:support@mygreencourage.com?subject=Support%20Request'" style="padding:8px 16px; border:1px solid var(--border); border-radius:6px; font-size:13px; color:var(--mid); cursor:pointer; background:white; transition:all 0.2s;">Get Help</div>
+      </div>
+    </div>
+
+    <div class="portal-content">
+      <div class="dashboard-welcome">
+        <h1>Good morning, Chidi 👋</h1>
+        <p>Here's the status of your estate plan. You have actions pending.</p>
+      </div>
+
+      <div class="dashboard-alert">
+        <div class="alert-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div>
+        <div class="alert-content">
+          <h3>Your onboarding questionnaire is waiting</h3>
+          <p>Complete your personal details, asset declaration, and beneficiary information to begin drafting your will.</p>
+        </div>
+        <a href="/onboarding"><button class="alert-btn">Continue Wizard →</button></a>
+      </div>
+
+      <div class="dashboard-stats">
+        <div class="stat-card stat-pending">
+          <div class="stat-card-label">Wizard Progress <div class="stat-card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg></div></div>
+          <div class="stat-card-value" data-stat-progress>1 / 5</div>
+          <div class="stat-card-sub">Steps completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Documents Uploaded <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div></div>
+          <div class="stat-card-value" data-stat-docs>0</div>
+          <div class="stat-card-sub">Required documents</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Will Status <div class="stat-card-icon"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/></svg></div></div>
+          <div class="stat-card-value" data-stat-will style="font-size:18px; margin-top:4px;">Draft</div>
+          <div class="stat-card-sub">Pending questionnaire</div>
+        </div>
+        <div class="stat-card stat-complete">
+          <div class="stat-card-label">Account Security <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div></div>
+          <div class="stat-card-value" data-stat-security style="font-size:16px; margin-top:4px; color:var(--sage);">—</div>
+          <div class="stat-card-sub">Email verified · OTP on</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <span class="dash-card-title">Onboarding Checklist</span>
+            <a class="dash-card-action" href="/onboarding">Start →</a>
+          </div>
+          <div class="checklist-item" onclick="location.href='/onboarding'">
+            <div class="check-circle done" data-check-step="1"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg></div>
+            <div class="checklist-info"><h5 class="done-text">Create account & verify identity</h5><span>Completed · OTP verified</span></div>
+            <span class="checklist-step">Step 1</span>
+          </div>
+          <div class="checklist-item" onclick="location.href='/onboarding'">
+            <div class="check-circle active" data-check-step="2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/></svg></div>
+            <div class="checklist-info"><h5>Personal information</h5><span>Legal name, DOB, marital status</span></div>
+            <span class="checklist-step active-step">In progress</span>
+          </div>
+          <div class="checklist-item">
+            <div class="check-circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/></svg></div>
+            <div class="checklist-info"><h5>Asset declaration</h5><span>Property, accounts, investments</span></div>
+            <span class="checklist-step">Step 3</span>
+          </div>
+          <div class="checklist-item">
+            <div class="check-circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/></svg></div>
+            <div class="checklist-info"><h5>Beneficiary details</h5><span>Names, relationship, allocation</span></div>
+            <span class="checklist-step">Step 4</span>
+          </div>
+          <div class="checklist-item">
+            <div class="check-circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/></svg></div>
+            <div class="checklist-info"><h5>Executor selection & review</h5><span>Choose & confirm executor</span></div>
+            <span class="checklist-step">Step 5</span>
+          </div>
+        </div>
+        <div>
+          <div class="dash-card" style="margin-bottom:16px;">
+            <div class="dash-card-header"><span class="dash-card-title">Recent Activity</span></div>
+            <div id="activity-feed">
+              <div class="activity-item"><div class="activity-dot"></div><div class="activity-content"><p>Loading activity…</p><span></span></div></div>
+            </div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-card-header"><span class="dash-card-title">Your Advisor</span></div>
+            <div id="advisor-card">
+              <div style="display:flex;gap:14px;align-items:center;margin-bottom:16px;">
+                <div id="advisor-avatar" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--sage),var(--forest));display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--cream);">—</div>
+                <div>
+                  <strong id="advisor-name" style="display:block;font-size:14px;color:var(--forest);">Loading…</strong>
+                  <span style="font-size:12px;color:var(--light);">Estate Planning Advisor</span>
+                </div>
+              </div>
+            </div>
+            <button onclick="openCallModal()" style="width:100%;padding:10px;border:1.5px solid var(--border-mid);border-radius:8px;background:white;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;color:var(--charcoal);transition:all 0.2s;" onmouseover="this.style.borderColor='var(--sage)'" onmouseout="this.style.borderColor='var(--border-mid)'">Schedule a Call</button>
+          </div>
+        </div>
+      </div>
+    <!-- ── Document Vault Section ── -->
+    <div class="dash-vault-section">
+      <div class="dash-vault-header">
+        <div>
+          <h2 class="dash-vault-title">Document Vault</h2>
+          <p class="dash-vault-sub">Click a category to upload documents. Your files are encrypted and stored securely.</p>
+        </div>
+        <a href="/vault" style="font-size:13px;color:var(--sage);font-weight:500;text-decoration:none;">View all →</a>
+      </div>
+
+      <!-- Category cards -->
+      <div class="dash-vault-cats" id="dash-cat-grid">
+        <div class="dash-cat-skeleton"></div><div class="dash-cat-skeleton"></div>
+        <div class="dash-cat-skeleton"></div><div class="dash-cat-skeleton"></div>
+        <div class="dash-cat-skeleton"></div><div class="dash-cat-skeleton"></div>
+      </div>
+
+      <!-- Recent documents -->
+      <div class="dash-vault-recent" id="dash-recent-docs">
+        <div class="dash-vault-recent-head">
+          <span>Recent Documents</span>
+          <div class="dash-doc-filter-tabs" id="dash-filter-tabs">
+            <button class="dash-doc-tab active" onclick="dashFilterDocs('all',this)">All</button>
+            <button class="dash-doc-tab" onclick="dashFilterDocs('identity',this)">Identity</button>
+            <button class="dash-doc-tab" onclick="dashFilterDocs('property',this)">Property</button>
+            <button class="dash-doc-tab" onclick="dashFilterDocs('corporate',this)">Corporate</button>
+            <button class="dash-doc-tab" onclick="dashFilterDocs('marriage_family',this)">Marriage &amp; Family</button>
+            <button class="dash-doc-tab" onclick="dashFilterDocs('financial',this)">Financial</button>
+            <button class="dash-doc-tab" onclick="dashFilterDocs('other',this)">Other</button>
+          </div>
+        </div>
+        <div id="dash-doc-list">
+          <div style="padding:32px;text-align:center;color:var(--light);font-size:13.5px">Loading documents…</div>
+        </div>
+      </div>
+    </div>
+
+    </div><!-- /.portal-content -->
+
+<!-- ══ Upload Popup (Dashboard) ══ -->
+<div id="dash-upload-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;padding:16px"
+     onclick="if(event.target===this)closeDashUpload()">
+  <div style="background:white;border-radius:18px;width:100%;max-width:480px;box-shadow:0 24px 64px rgba(0,0,0,.18);overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--border)">
+      <div>
+        <div id="dup-title" style="font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:600;color:var(--deep)"></div>
+        <div id="dup-sub" style="font-size:12px;color:var(--light);margin-top:2px"></div>
+      </div>
+      <button onclick="closeDashUpload()" style="background:none;border:none;font-size:26px;color:var(--mid);cursor:pointer;line-height:1;padding:0 4px">×</button>
+    </div>
+    <div style="padding:22px;display:flex;flex-direction:column;gap:14px;max-height:70vh;overflow-y:auto">
+      <!-- Document name -->
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12.5px;font-weight:600;color:var(--charcoal)">Document Name <span style="color:#e53e3e">*</span></label>
+        <input id="dup-name" type="text" placeholder="e.g. International Passport – John Doe"
+          style="padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--deep);outline:none"
+          onfocus="this.style.borderColor='var(--sage)'" onblur="this.style.borderColor='var(--border)'">
+      </div>
+      <!-- Sub-type -->
+      <div id="dup-subtype-wrap" style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12.5px;font-weight:600;color:var(--charcoal)">Document Sub-type</label>
+        <select id="dup-subtype"
+          style="padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--deep);outline:none;background:white"
+          onfocus="this.style.borderColor='var(--sage)'" onblur="this.style.borderColor='var(--border)'">
+          <option value="">Select…</option>
+        </select>
+      </div>
+      <!-- Description -->
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12.5px;font-weight:600;color:var(--charcoal)">Description / Notes</label>
+        <textarea id="dup-desc" rows="2" placeholder="e.g. Issued Lagos 2019, expires 2029"
+          style="padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--deep);outline:none;resize:vertical"
+          onfocus="this.style.borderColor='var(--sage)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+      </div>
+      <!-- Drop zone -->
+      <div id="dup-dropzone"
+        style="border:2px dashed var(--border-mid);border-radius:12px;padding:30px 20px;text-align:center;cursor:pointer;background:var(--off-white);transition:all .2s"
+        onclick="document.getElementById('dup-file-input').click()"
+        ondragover="event.preventDefault();this.style.borderColor='var(--sage)';this.style.background='#f5f9f5'"
+        ondragleave="this.style.borderColor='';this.style.background='var(--off-white)'"
+        ondrop="event.preventDefault();this.style.borderColor='';this.style.background='var(--off-white)';dupAddFiles(event.dataTransfer.files)">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--border-mid)" stroke-width="1.4" style="display:block;margin:0 auto 10px">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <div style="font-size:14px;color:var(--charcoal);margin-bottom:4px">Drag &amp; drop files here, or <span style="color:var(--sage);font-weight:500">browse</span></div>
+        <div style="font-size:12px;color:var(--light)">PDF · JPG · PNG · DOCX — max 20 MB each</div>
+      </div>
+      <input type="file" id="dup-file-input" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.doc" style="display:none" onchange="dupAddFiles(this.files)">
+      <!-- Selected files -->
+      <div id="dup-file-list" style="display:none;border:1px solid var(--border);border-radius:10px;overflow:hidden"></div>
+      <!-- Progress -->
+      <div id="dup-progress" style="display:none">
+        <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden">
+          <div id="dup-prog-bar" style="height:100%;background:var(--sage);width:0%;transition:width .3s"></div>
+        </div>
+        <div id="dup-prog-lbl" style="font-size:12px;color:var(--light);text-align:center;margin-top:6px"></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;padding:14px 24px;border-top:1px solid var(--border)">
+      <button onclick="closeDashUpload()" style="padding:9px 20px;border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;cursor:pointer;border:1px solid var(--border);background:var(--off-white);color:var(--charcoal)">Cancel</button>
+      <button id="dup-submit" onclick="dupSubmit()" disabled
+        style="padding:9px 20px;border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;background:var(--forest);color:var(--gold);font-weight:500;opacity:.4"
+        >Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ View Document Popup ══ -->
+<div id="dash-view-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;padding:16px"
+     onclick="if(event.target===this)closeDashView()">
+  <div style="background:white;border-radius:18px;width:100%;max-width:740px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.2);overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border);gap:12px">
+      <div style="min-width:0;flex:1">
+        <div id="dv-title" style="font-size:15px;font-weight:600;color:var(--deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        <div id="dv-meta" style="font-size:11.5px;color:var(--light);margin-top:2px"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;align-items:center">
+        <button onclick="dvDownload()" style="padding:6px 14px;border:1px solid var(--border);background:white;border-radius:8px;font-size:12px;cursor:pointer;color:var(--charcoal);font-family:'DM Sans',sans-serif">⬇ Download</button>
+        <button onclick="closeDashView()" style="background:none;border:none;font-size:26px;color:var(--mid);cursor:pointer;line-height:1;padding:0 4px">×</button>
+      </div>
+    </div>
+    <div id="dv-body" style="flex:1;overflow:auto;background:#f0f0f0;min-height:400px;display:flex;align-items:center;justify-content:center"></div>
+    <div style="padding:12px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end">
+      <button onclick="closeDashView()" style="padding:8px 20px;border:1px solid var(--border);background:white;border-radius:8px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--charcoal)">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Schedule a Call Modal ── -->
+<div id="call-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)closeCallModal()">
+  <div style="background:white;border-radius:18px;max-width:460px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.2);overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 26px 18px;border-bottom:1px solid var(--border);">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:600;color:var(--deep);">Schedule a Call</div>
+      <button onclick="closeCallModal()" style="background:none;border:none;font-size:24px;color:var(--mid);cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div style="padding:24px;display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12.5px;font-weight:600;color:var(--charcoal);">Preferred Date <span style="color:#e53e3e">*</span></label>
+        <input type="date" id="call-date" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--deep);outline:none;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12.5px;font-weight:600;color:var(--charcoal);">Preferred Time <span style="color:#e53e3e">*</span></label>
+        <select id="call-time" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--deep);outline:none;background:white;">
+          <option value="">Select a time slot…</option>
+          <option value="Morning (9am – 12pm)">Morning (9am – 12pm)</option>
+          <option value="Afternoon (12pm – 4pm)">Afternoon (12pm – 4pm)</option>
+          <option value="Evening (4pm – 6pm)">Evening (4pm – 6pm)</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12.5px;font-weight:600;color:var(--charcoal);">Callback Number</label>
+        <input type="tel" id="call-phone" placeholder="e.g. 0803 123 4567" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--deep);outline:none;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12.5px;font-weight:600;color:var(--charcoal);">What would you like to discuss? <span style="color:#e53e3e">*</span></label>
+        <textarea id="call-topic" rows="3" placeholder="e.g. Questions about my will, adding a beneficiary…" style="padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--deep);outline:none;resize:vertical;"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;padding:16px 26px;border-top:1px solid var(--border);">
+      <button onclick="closeCallModal()" style="padding:9px 22px;border-radius:9px;font-size:13.5px;cursor:pointer;border:1px solid var(--border);background:var(--off-white);color:var(--charcoal);">Cancel</button>
+      <button id="call-submit-btn" onclick="submitCallRequest()" style="padding:9px 22px;border-radius:9px;font-size:13.5px;cursor:pointer;border:none;background:var(--forest);color:var(--gold);font-weight:500;">Request Call</button>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/portal-footer') %>
+<script>
+// ── Schedule a Call ──
+function openCallModal() {
+  const modal = document.getElementById('call-modal');
+  // Set min date to today
+  const dateInput = document.getElementById('call-date');
+  const today = new Date().toISOString().split('T')[0];
+  dateInput.min = today;
+  dateInput.value = '';
+  document.getElementById('call-time').value = '';
+  document.getElementById('call-phone').value = '';
+  document.getElementById('call-topic').value = '';
+  modal.style.display = 'flex';
+}
+function closeCallModal() {
+  document.getElementById('call-modal').style.display = 'none';
+}
+async function submitCallRequest() {
+  const preferredDate = document.getElementById('call-date').value;
+  const preferredTime = document.getElementById('call-time').value;
+  const phone         = document.getElementById('call-phone').value.trim();
+  const topic         = document.getElementById('call-topic').value.trim();
+
+  if (!preferredDate) { showToast('Please pick a preferred date'); return; }
+  if (!preferredTime) { showToast('Please choose a time slot'); return; }
+  if (!topic)         { showToast('Please tell us what the call is about'); return; }
+
+  const btn = document.getElementById('call-submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const res = await GCG.CallAPI.schedule({ preferredDate, preferredTime, phone, topic });
+    closeCallModal();
+    showToast(res.message || 'Call request sent! Your advisor will confirm a time.');
+  } catch (err) {
+    showToast('Could not schedule call: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Request Call';
+  }
+}
+
+// ── Hydrate dashboard from backend ──
+async function loadDashboard() {
+  try {
+    const [profileRes, willsRes, docsRes] = await Promise.allSettled([
+      GCG.ClientAPI.getMe(),
+      GCG.WillAPI.getMyWills(),
+      GCG.DocumentAPI.list(),
+    ]);
+
+    // ── User ──
+    const user = profileRes.status === 'fulfilled' ? profileRes.value?.data?.user : GCG.session.user;
+    if (!user) return;
+
+    const nameEl    = document.getElementById('sidebar-user-name');
+    const idEl      = document.getElementById('sidebar-user-id');
+    const initialEl = document.getElementById('sidebar-user-initial');
+    if (nameEl)    nameEl.textContent    = `${user.firstName} ${user.lastName}`;
+    if (idEl)      idEl.textContent      = user.clientId || '';
+    if (initialEl) initialEl.textContent = (user.firstName || '?')[0].toUpperCase();
+
+    const freshUser = Object.assign({}, GCG.session.user, user);
+    localStorage.setItem('gcg_user', JSON.stringify(freshUser));
+
+    // Re-evaluate vault lock with FRESH server data (loadDashVault may have run
+    // earlier with a stale cached user — e.g. subscription paid on another device)
+    const wasCanUpload = _dashCanUpload;
+    _dashCanUpload = (freshUser.role === 'admin' || freshUser.role === 'super_admin') ||
+      (freshUser.hasPaid && freshUser.subscriptionExpiry && new Date(freshUser.subscriptionExpiry) > new Date());
+    if (_dashCanUpload !== wasCanUpload) renderDashCatCards();
+
+    // Welcome heading
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+    const h1 = document.querySelector('.dashboard-welcome h1');
+    if (h1) h1.textContent = `Good ${greeting}, ${user.firstName} 👋`;
+
+    // Progress bar — onboarding (5 steps) + will pipeline (submit→review→approve→sign)
+    const step = user.onboardingStep || 1;
+    const willForProg = willsRes.status === 'fulfilled' ? willsRes.value?.data?.wills?.[0] : null;
+    const WILL_PCT = { draft: 55, submitted: 65, review: 75, approved: 85, awaiting_signature: 92, executed: 100 };
+    let pct = Math.round(((step - 1) / 5) * 50); // onboarding = first half
+    if (user.onboardingComplete) pct = 50;
+    if (willForProg && WILL_PCT[willForProg.status]) pct = Math.max(pct, WILL_PCT[willForProg.status]);
+    const progFill    = document.getElementById('prog-fill');
+    const progPct     = document.querySelector('[data-prog-pct]');
+    const progStatVal = document.querySelector('[data-stat-progress]');
+    if (progFill)    progFill.style.width    = pct + '%';
+    if (progPct)     progPct.textContent     = pct + '%';
+    if (progStatVal) progStatVal.textContent = willForProg
+      ? ({draft:'Drafting',submitted:'Submitted',review:'In Review',approved:'Approved — sign now',awaiting_signature:'Awaiting signature',executed:'Executed ✓'}[willForProg.status] || `${step - 1} / 5`)
+      : `${step - 1} / 5`;
+
+    // Drafted will: read-only link to the latest version
+    if (willForProg && willForProg.versions && willForProg.versions.length) {
+      const latest = willForProg.versions[willForProg.versions.length - 1];
+      let dl = document.getElementById('draft-will-link');
+      if (!dl) {
+        dl = document.createElement('a');
+        dl.id = 'draft-will-link';
+        dl.style.cssText = 'display:inline-block;margin-top:6px;font-size:12.5px;color:var(--forest);text-decoration:underline;cursor:pointer;';
+        const anchorEl = document.querySelector('[data-stat-will]');
+        if (anchorEl && anchorEl.parentNode) anchorEl.parentNode.appendChild(dl);
+      }
+      dl.textContent = `Read your drafted will (v${latest.version}) →`;
+      dl.onclick = () => window.open('/api/v1/wills/' + willForProg._id + '/draft/' + latest.version + '/file', '_blank');
+    }
+
+    // Asset & beneficiary tracking from the will
+    if (willForProg) {
+      const nAssets = (willForProg.assets || []).length;
+      const nBenefs = (willForProg.beneficiaries || []).filter(b => !b.isContingent).length;
+      const trackEl = document.getElementById('will-track-line');
+      if (trackEl) {
+        trackEl.textContent = `${nAssets} asset${nAssets===1?'':'s'} declared · ${nBenefs} beneficiar${nBenefs===1?'y':'ies'}`;
+      } else {
+        const progWrap = progFill?.closest('.dash-card, .stat-card, div');
+        if (progWrap) {
+          const line = document.createElement('div');
+          line.id = 'will-track-line';
+          line.style.cssText = 'font-size:12px;color:var(--mid,#6b7c6e);margin-top:6px;';
+          line.textContent = `${nAssets} asset${nAssets===1?'':'s'} declared · ${nBenefs} beneficiar${nBenefs===1?'y':'ies'}`;
+          progFill.parentNode.insertAdjacentElement('afterend', line);
+        }
+      }
+    }
+
+    // ── Advisor ──
+    const advisor = user.assignedAdvisor;
+    const advisorName   = document.getElementById('advisor-name');
+    const advisorAvatar = document.getElementById('advisor-avatar');
+    if (advisor && advisorName) {
+      const name = `${advisor.firstName} ${advisor.lastName}`;
+      advisorName.textContent   = name;
+      if (advisorAvatar) advisorAvatar.textContent = advisor.firstName[0].toUpperCase();
+    } else if (advisorName) {
+      advisorName.textContent = 'Not yet assigned';
+      if (advisorAvatar) advisorAvatar.textContent = '?';
+    }
+
+    // ── Activity feed ──
+    const activityFeed = document.getElementById('activity-feed');
+    if (activityFeed) {
+      const events = [];
+      // Always: account created
+      events.push({ dot: '', text: 'Account created & email verified', time: user.createdAt });
+      // Will events
+      const will = willsRes.status === 'fulfilled' ? willsRes.value?.data?.wills?.[0] : null;
+      if (will) {
+        events.push({ dot: 'gold', text: 'Will questionnaire submitted', time: will.updatedAt });
+        if (['review','approved','executed'].includes(will.status))
+          events.push({ dot: 'gold', text: 'Will sent for legal review', time: will.updatedAt });
+        if (will.status === 'approved' || will.status === 'executed')
+          events.push({ dot: 'gold', text: 'Will approved by advisor', time: will.updatedAt });
+        if (will.status === 'executed')
+          events.push({ dot: 'gold', text: 'Will executed & stored in vault', time: will.executedAt || will.updatedAt });
+      }
+      // Docs
+      const docs = docsRes.status === 'fulfilled' ? docsRes.value?.data?.documents || [] : [];
+      docs.slice(0,2).forEach(d => events.push({ dot: 'mid', text: `Document uploaded: ${d.originalName || d.title}`, time: d.createdAt }));
+
+      // Sort newest first, take 5
+      events.sort((a,b) => new Date(b.time) - new Date(a.time));
+      const fmt = t => {
+        if (!t) return '';
+        const d = new Date(t);
+        const now = new Date();
+        const diff = (now - d) / 1000;
+        if (diff < 60)    return 'Just now';
+        if (diff < 3600)  return `${Math.floor(diff/60)}m ago`;
+        if (diff < 86400) return `Today, ${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+        return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+      };
+      activityFeed.innerHTML = events.slice(0,5).map(e =>
+        `<div class="activity-item">
+          <div class="activity-dot ${e.dot}"></div>
+          <div class="activity-content"><p>${e.text}</p><span>${fmt(e.time)}</span></div>
+        </div>`
+      ).join('') || '<div style="padding:16px;font-size:13px;color:var(--light)">No activity yet.</div>';
+    }
+
+    // ── Docs stat ──
+    const docs = docsRes.status === 'fulfilled' ? docsRes.value?.data?.documents || [] : [];
+    const docStat = document.querySelector('[data-stat-docs]');
+    if (docStat) docStat.textContent = `${docs.length}`;
+
+    // ── Security stat: reflect real verification state ──
+    const secStat = document.querySelector('[data-stat-security]');
+    if (secStat) secStat.textContent = user.isVerified ? '2FA Active' : 'Verify pending';
+
+    // ── Onboarding step: reconcile server vs local cache vs will-evidence, then SELF-HEAL ──
+    // The server value can lag (e.g. a step-save failed silently, or the account predates
+    // step persistence). Trust the strongest evidence and push the correction back up.
+    const cachedU = (() => { try { return JSON.parse(localStorage.getItem('gcg_user')) || {}; } catch(e) { return {}; } })();
+    const willEvidence = willsRes.status === 'fulfilled' ? willsRes.value?.data?.wills?.[0] : null;
+    let effectiveStep = Math.max(user.onboardingStep || 1, cachedU.onboardingStep || 1);
+    let effectiveComplete = !!(user.onboardingComplete || cachedU.onboardingComplete);
+    if (willEvidence && willEvidence.status && willEvidence.status !== 'draft') {
+      // A submitted/reviewed/approved/executed will proves the questionnaire was completed
+      effectiveStep = 5; effectiveComplete = true;
+    }
+    if (effectiveStep > (user.onboardingStep || 1) || (effectiveComplete && !user.onboardingComplete)) {
+      // Self-heal the server record (fire-and-forget)
+      GCG.ClientAPI.updateProfile({ stepCompleted: effectiveComplete ? 5 : Math.max(effectiveStep - 1, 1) }).catch(() => {});
+    }
+    user.onboardingStep = effectiveStep;
+    user.onboardingComplete = effectiveComplete;
+
+    // ── Onboarding checklist: reflect the user's ACTUAL step ──
+    const checkItems = document.querySelectorAll('.checklist-item');
+    const userStep = effectiveStep;
+    const stepDoneSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20,6 9,17 4,12"/></svg>';
+    checkItems.forEach((item, i) => {
+      const stepNo = i + 1; // item 0 = step 1 (account), etc.
+      const badge = item.querySelector('.checklist-step');
+      const title = item.querySelector('h5');
+      const icon  = item.querySelector('.checklist-check, .checklist-icon');
+      if (!badge) return;
+      const done = user.onboardingComplete || userStep > stepNo;
+      const active = !user.onboardingComplete && userStep === stepNo;
+      badge.classList.remove('active-step');
+      if (done) {
+        badge.textContent = 'Completed';
+        if (title) title.classList.add('done-text');
+        if (icon) { icon.classList.add('done'); icon.innerHTML = stepDoneSvg; }
+      } else if (active) {
+        badge.textContent = 'In progress';
+        badge.classList.add('active-step');
+      } else {
+        badge.textContent = 'Step ' + stepNo;
+      }
+    });
+
+    // ── Will stat ──
+    const will = willsRes.status === 'fulfilled' ? willsRes.value?.data?.wills?.[0] : null;
+    if (will) {
+      if (will._id) localStorage.setItem('gcg_will_id', will._id);
+      const statusMap = { draft:'Draft', submitted:'Submitted', review:'Under Review', approved:'Approved', awaiting_signature:'Awaiting Signature', executed:'Executed' };
+      const willStat = document.querySelector('[data-stat-will]');
+      if (willStat) willStat.textContent = statusMap[will.status] || will.status;
+      if (will.status !== 'draft') {
+        const alertEl = document.querySelector('.dashboard-alert');
+        if (alertEl) alertEl.style.display = 'none';
+      }
+    }
+    if (user.onboardingComplete) {
+      const alertEl2 = document.querySelector('.dashboard-alert');
+      if (alertEl2) alertEl2.style.display = 'none';
+    }
+
+    // ── Checklist dots ──
+    for (let i = 1; i <= 5; i++) {
+      const dotEl = document.querySelector(`[data-check-step="${i}"]`);
+      if (!dotEl) continue;
+      if (i < step) {
+        dotEl.classList.remove('active'); dotEl.classList.add('done');
+        dotEl.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>';
+      } else if (i === step) {
+        dotEl.classList.add('active');
+      }
+    }
+
+    // ── Cart badge ──
+    const cartCount = GCG.Cart ? GCG.Cart.count() : 0;
+    const cartBadge = document.getElementById('cart-count-badge');
+    if (cartBadge && cartCount > 0) {
+      cartBadge.textContent = cartCount;
+      cartBadge.style.display = '';
+    }
+
+  } catch (err) {
+    console.warn('Dashboard load error:', err.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadDashboard();
+  // Deep-link: /dashboard#schedule-call opens the call modal (used by Will Status page)
+  if (window.location.hash === '#schedule-call') {
+    setTimeout(openCallModal, 400);
+    history.replaceState(null, '', '/dashboard');
+  }
+});
+
+
+// ──────────────────────────────────────────────
+// DASHBOARD DOCUMENT VAULT
+// ──────────────────────────────────────────────
+const VAULT_CATS = [
+  { id:'identity',        name:'Identity',     desc:'NIN, passport', color:'#3182ce', bg:'#ebf4ff',
+    icon:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    subtypes:['National Identity Card (NIN)','International Passport','Driver\'s Licence','Voter\'s Card','Birth Certificate','Other'] },
+  { id:'property',        name:'Property',     desc:'C of O, deeds', color:'#38a169', bg:'#f0fff4',
+    icon:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/>',
+    subtypes:['C of O','Deed of Assignment','Survey Plan','Letter of Allocation','Building Approval','Other'] },
+  { id:'corporate',       name:'Corporate',    desc:'CAC, shares',   color:'#805ad5', bg:'#faf5ff',
+    icon:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+    subtypes:['CAC Certificate','Memorandum & Articles','Share Certificate','Annual Returns','Other'] },
+  { id:'marriage_family', name:'Marriage',     desc:'Certs, birth',  color:'#e53e3e', bg:'#fff5f5',
+    icon:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+    subtypes:['Marriage Certificate','Birth Certificate','Divorce Decree','Adoption Certificate','Other'] },
+  { id:'financial',       name:'Financial',    desc:'Statements',    color:'#d69e2e', bg:'#fffff0',
+    icon:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+    subtypes:['Bank Statement','Investment Statement','Pension Statement','Insurance Policy','Tax Return','Other'] },
+  { id:'other',           name:'Other',        desc:'Supporting docs',color:'#718096', bg:'#f7fafc',
+    icon:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/>',
+    subtypes:['Power of Attorney','Affidavit','Court Order','Trust Deed','Other'] },
+];
+const VAULT_CAT_MAP = Object.fromEntries(VAULT_CATS.map(c=>[c.id,c]));
+
+let _dashDocs      = [];
+let _dashFilter    = 'all';
+let _dupCat        = null;
+let _dupFiles      = [];
+let _dvDocId       = null;
+let _dvDocName     = null;
+let _dashCanUpload = false;
+
+function _dashCheckSub() {
+  const u = GCG.session.user;
+  if (!u) return false;
+  if (u.role==='admin'||u.role==='super_admin') return true;
+  return u.hasPaid && u.subscriptionExpiry && new Date(u.subscriptionExpiry) > new Date();
+}
+
+async function loadDashVault() {
+  _dashCanUpload = _dashCheckSub();
+  try {
+    const res = await GCG.DocumentAPI.list();
+    _dashDocs = res.data?.documents || [];
+  } catch(e) { _dashDocs = []; }
+  renderDashCatCards();
+  renderDashDocList();
+}
+
+function renderDashCatCards() {
+  const grid = document.getElementById('dash-cat-grid');
+  if (!grid) return;
+  grid.innerHTML = VAULT_CATS.map(cat => {
+    const count = _dashDocs.filter(d => d.category===cat.id).length;
+    const locked = !_dashCanUpload;
+    return `<div class="dash-cat-card ${locked?'locked':''}"
+      onclick="${locked?`showToast('Subscribe to upload documents')`:`openDashUpload('${cat.id}')`}">
+      <div class="dash-cat-icon" style="background:${cat.bg}">
+        <svg viewBox="0 0 24 24" stroke="${cat.color}">${cat.icon}</svg>
+      </div>
+      <div class="dash-cat-name">${cat.name}</div>
+      <div class="dash-cat-count">${count} file${count!==1?'s':''} · ${locked?'🔒':'+ Upload'}</div>
+    </div>`;
+  }).join('');
+}
+
+function dashFilterDocs(cat, el) {
+  document.querySelectorAll('.dash-doc-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  _dashFilter = cat;
+  renderDashDocList();
+}
+
+function renderDashDocList() {
+  const list = document.getElementById('dash-doc-list');
+  if (!list) return;
+  const docs = _dashFilter==='all' ? _dashDocs : _dashDocs.filter(d=>d.category===_dashFilter);
+  if (!docs.length) {
+    list.innerHTML = `<div style="padding:36px;text-align:center;color:var(--light);font-size:13.5px">
+      ${_dashFilter==='all'?'No documents uploaded yet. Click a category above to get started.':
+        'No '+( VAULT_CAT_MAP[_dashFilter]?.name||_dashFilter)+' documents yet.'}
+    </div>`;
+    return;
+  }
+  list.innerHTML = docs.map(doc => {
+    const ext   = (doc.originalName||'').split('.').pop().toLowerCase();
+    const isPDF = ext==='pdf';
+    const isImg = ['jpg','jpeg','png','gif','webp'].includes(ext);
+    const ic = isPDF?'#e53e3e':isImg?'#3182ce':'#38a169';
+    const ib = isPDF?'#fff5f5':isImg?'#ebf4ff':'#f0fff4';
+    const svg = isPDF
+      ? '<path d="M14 2H6a2 2 0 0 0-2 2v16h12V8z"/><polyline points="14,2 14,8 20,8"/><line x1="9" y1="13" x2="15" y2="13"/>'
+      : isImg
+      ? '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/>'
+      : '<path d="M14 2H6a2 2 0 0 0-2 2v16h12V8z"/><polyline points="14,2 14,8 20,8"/>';
+    const sz  = doc.sizeBytes ? (doc.sizeBytes>1048576?(doc.sizeBytes/1048576).toFixed(1)+' MB':(doc.sizeBytes/1024).toFixed(0)+' KB') : '';
+    const dt  = doc.createdAt ? new Date(doc.createdAt).toLocaleDateString('en-NG',{day:'2-digit',month:'short',year:'numeric'}) : '';
+    const bLabel = {pending:'Pending',under_review:'Under Review',verified:'Verified',rejected:'Rejected',flagged:'Flagged'}[doc.status]||'Pending';
+    const cat = VAULT_CAT_MAP[doc.category]?.name || doc.category || '';
+    const name = (doc.originalName||'Document').replace(/'/g,"\\'");
+    const url  = (('/api/v1/documents/' + doc._id + '/view-file')||'').replace(/'/g,"\\'");
+    const mime = (doc.mimeType||'').replace(/'/g,"\\'");
+    return `<div class="dash-doc-row">
+      <div class="dash-doc-file-icon" style="background:${ib}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="${ic}" stroke-width="1.6">${svg}</svg>
+      </div>
+      <div class="dash-doc-info">
+        <div class="dash-doc-name" title="${doc.originalName||''}">${doc.originalName||'Document'}</div>
+        <div class="dash-doc-meta">${cat}${sz?' · '+sz:''}${dt?' · '+dt:''}</div>
+      </div>
+      <span class="dash-doc-badge ${doc.status||'pending'}">${bLabel}</span>
+      <div class="dash-doc-actions">
+        <button class="dash-doc-btn" title="View" onclick="openDashView('${doc._id}','${name}','${url}','${mime}')">
+          <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button class="dash-doc-btn" title="Download" onclick="dashDlDoc('${doc._id}','${name}')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+${['pending','under_review'].includes(doc.status) ? `        <button class="dash-doc-btn del" title="Delete" onclick="dashDelDoc('${doc._id}','${name}')">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>` : `<span class="dash-doc-btn" title="Reviewed — locked" style="cursor:default;opacity:.45">🔒</span>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Upload popup ─────────────────────────────
+function openDashUpload(catId) {
+  if (!_dashCanUpload) { showToast('Subscription required to upload documents.'); return; }
+  _dupCat   = catId;
+  _dupFiles = [];
+  const cat = VAULT_CAT_MAP[catId];
+  document.getElementById('dup-title').textContent = 'Upload ' + (cat?.name||catId) + ' Document';
+  document.getElementById('dup-sub').textContent   = cat?.desc || '';
+  document.getElementById('dup-name').value  = '';
+  document.getElementById('dup-desc').value  = '';
+  document.getElementById('dup-file-input').value = '';
+  document.getElementById('dup-file-list').style.display = 'none';
+  document.getElementById('dup-file-list').innerHTML = '';
+  document.getElementById('dup-progress').style.display = 'none';
+  const sub = document.getElementById('dup-subtype');
+  if (cat?.subtypes?.length) {
+    sub.innerHTML = '<option value="">Select sub-type…</option>' + cat.subtypes.map(s=>`<option value="${s}">${s}</option>`).join('');
+    document.getElementById('dup-subtype-wrap').style.display = '';
+  } else {
+    document.getElementById('dup-subtype-wrap').style.display = 'none';
+  }
+  const btn = document.getElementById('dup-submit');
+  btn.disabled = true; btn.style.opacity = '.4';
+  const ov = document.getElementById('dash-upload-overlay');
+  ov.style.display = 'flex';
+}
+
+function closeDashUpload() {
+  document.getElementById('dash-upload-overlay').style.display = 'none';
+  _dupFiles = [];
+}
+
+function dupAddFiles(fileList) {
+  const incoming = Array.from(fileList).filter(f => {
+    if (f.size > 20*1024*1024) { showToast('File too large (max 20 MB): ' + f.name); return false; }
+    return true;
+  });
+  _dupFiles = [..._dupFiles, ...incoming];
+  renderDupFileList();
+}
+
+function dupRemoveFile(i) {
+  _dupFiles.splice(i, 1);
+  renderDupFileList();
+}
+
+function renderDupFileList() {
+  const wrap = document.getElementById('dup-file-list');
+  const btn  = document.getElementById('dup-submit');
+  if (!_dupFiles.length) { wrap.style.display='none'; btn.disabled=true; btn.style.opacity='.4'; return; }
+  wrap.style.display = '';
+  btn.disabled = false; btn.style.opacity = '1';
+  wrap.innerHTML = _dupFiles.map((f,i) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;${i<_dupFiles.length-1?'border-bottom:1px solid var(--border)':''}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16h12V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+      <span style="flex:1;font-size:13px;color:var(--charcoal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</span>
+      <span style="font-size:11.5px;color:var(--light);flex-shrink:0">${f.size>1048576?(f.size/1048576).toFixed(1)+' MB':(f.size/1024).toFixed(0)+' KB'}</span>
+      <button onclick="dupRemoveFile(${i})" style="background:none;border:none;color:var(--light);cursor:pointer;font-size:18px;padding:0 4px">×</button>
+    </div>`).join('');
+}
+
+async function dupSubmit() {
+  const name = document.getElementById('dup-name').value.trim();
+  if (!name) { showToast('Please enter a document name'); document.getElementById('dup-name').focus(); return; }
+  if (!_dupFiles.length) { showToast('Please select at least one file'); return; }
+  const subtype = document.getElementById('dup-subtype').value;
+  const desc    = document.getElementById('dup-desc').value.trim();
+  const descFull = [subtype, desc, name].filter(Boolean).join(' — ');
+
+  const btn  = document.getElementById('dup-submit');
+  const prog = document.getElementById('dup-progress');
+  const bar  = document.getElementById('dup-prog-bar');
+  const lbl  = document.getElementById('dup-prog-lbl');
+  btn.disabled = true; btn.style.opacity = '.5';
+  prog.style.display = '';
+
+  let done = 0;
+  for (const file of _dupFiles) {
+    lbl.textContent = 'Uploading ' + file.name + '…';
+    bar.style.width = Math.round(done / _dupFiles.length * 100) + '%';
+    const fd = new FormData();
+    fd.append('files',       file);
+    fd.append('category',    _dupCat);
+    fd.append('description', descFull);
+    fd.append('subCategory', subtype || name);
+    try { await GCG.DocumentAPI.upload(fd); done++; } catch(e) { showToast('Failed: '+e.message); }
+    bar.style.width = Math.round(done / _dupFiles.length * 100) + '%';
+  }
+  lbl.textContent = 'Done!';
+  setTimeout(async () => {
+    closeDashUpload();
+    const res = await GCG.DocumentAPI.list();
+    _dashDocs = res.data?.documents || [];
+    renderDashCatCards();
+    renderDashDocList();
+    showToast(done + ' file' + (done!==1?'s':'') + ' uploaded successfully');
+  }, 700);
+}
+
+// ── View popup ───────────────────────────────
+function openDashView(id, name, url, mimeType) {
+  return _openDashView(id, name, url, mimeType);
+}
+async function _openDashView(id, name, url, mimeType) {
+  _dvDocId = id; _dvDocName = name;
+  document.getElementById('dv-title').textContent = name;
+  const doc = _dashDocs.find(d=>d._id===id);
+  document.getElementById('dv-meta').textContent = [VAULT_CAT_MAP[doc?.category]?.name, doc?.description].filter(Boolean).join(' · ');
+  document.getElementById('dash-view-overlay').style.display = 'flex';
+  const body = document.getElementById('dv-body');
+  body.innerHTML = '<div style="padding:40px"><div style="width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--sage);border-radius:50%;animation:vspin .7s linear infinite;margin:auto"></div></div>';
+  const ext   = (name||'').split('.').pop().toLowerCase();
+  const isPDF = mimeType==='application/pdf' || ext==='pdf';
+  const isImg = /^image\//.test(mimeType) || ['jpg','jpeg','png','gif','webp'].includes(ext);
+  const src   = url || '/api/v1/documents/'+id+'/download';
+  let _src = src;
+  try {
+    const r = await GCG.DocumentAPI.viewUrl(id);
+    if (r?.data?.url) _src = r.data.url;
+    if (r?.data?.mimeType && !mimeType) mimeType = r.data.mimeType;
+  } catch(e) {}
+  if (isPDF) {
+    body.innerHTML = '<iframe src="'+_src+'" style="width:100%;height:520px;border:none" title="'+name+'"></iframe>';
+  } else if (isImg) {
+    body.innerHTML = '<img src="'+_src+'" alt="'+name+'" style="max-width:100%;max-height:520px;object-fit:contain;padding:16px;display:block;margin:auto" onerror="this.parentNode.innerHTML=\'<p style=\\"padding:32px;text-align:center;color:var(--light)\\">Preview not available — download to view</p>\'">';
+  } else {
+    body.innerHTML = '<div style="text-align:center;padding:48px"><p style="font-size:15px;color:var(--charcoal);margin-bottom:8px">Preview not available</p><p style="font-size:13px;color:var(--light);margin-bottom:20px">Download this file to view it.</p><button onclick="dashDlDoc(\''+id+'\',\''+name.replace(/\'/g,"\\'")+'\')" style="padding:9px 22px;background:var(--forest);color:var(--gold);border:none;border-radius:9px;font-size:13.5px;cursor:pointer">Download</button></div>';
+  }
+}
+
+function closeDashView() {
+  document.getElementById('dash-view-overlay').style.display = 'none';
+  document.getElementById('dv-body').innerHTML = '';
+  _dvDocId = _dvDocName = null;
+}
+
+function dvDownload() { if (_dvDocId) dashDlDoc(_dvDocId, _dvDocName); }
+
+async function dashDlDoc(id, name) {
+  showToast('Preparing download…');
+  try { await GCG.DocumentAPI.download(id, name); } catch(e) { showToast('Download failed: '+e.message); }
+}
+
+async function dashDelDoc(id, name) {
+  if (!confirm('Delete "'+name+'"?\nThis cannot be undone.')) return;
+  try {
+    await GCG.DocumentAPI.delete(id);
+    _dashDocs = _dashDocs.filter(d=>d._id!==id);
+    renderDashCatCards(); renderDashDocList();
+    showToast('Deleted: '+name);
+  } catch(e) { showToast('Delete failed: '+e.message); }
+}
+
+// Call on page load alongside existing loadDashboard
+loadDashVault();
+</script>

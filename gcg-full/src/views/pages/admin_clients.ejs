@@ -1,0 +1,282 @@
+<%- include('../partials/admin-header', { title: 'Client Management', activePage: 'clients' }) %>
+
+<div class="a-page-header">
+  <div>
+    <h2 class="a-page-title">Client Management</h2>
+    <p class="a-page-sub" id="client-count-sub">All registered clients</p>
+  </div>
+  <div class="a-page-actions">
+    <button class="a-btn a-btn-ghost a-btn-sm" onclick="exportCSV()">Export CSV</button>
+  </div>
+</div>
+
+<div class="a-filter-row" id="filter-row">
+  <button class="a-filter-tab active" data-filter="" onclick="setFilter(this,'')">All <span class="a-filter-count" id="cnt-all">—</span></button>
+  <button class="a-filter-tab" data-filter="pending"  onclick="setFilter(this,'pending')">KYC Pending <span class="a-filter-count" id="cnt-pending">—</span></button>
+  <button class="a-filter-tab" data-filter="flagged"  onclick="setFilter(this,'flagged')">Flagged <span class="a-filter-count" id="cnt-flagged">—</span></button>
+  <button class="a-filter-tab" data-filter="verified" onclick="setFilter(this,'verified')">Verified <span class="a-filter-count" id="cnt-verified">—</span></button>
+</div>
+
+<div class="a-card">
+  <div class="a-card-header">
+    <div class="a-card-title">Client Registry</div>
+    <div style="display:flex;align-items:center;gap:8px;background:var(--a-surface2);border:1px solid var(--a-border);border-radius:7px;padding:6px 12px;width:220px;">
+      <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--a-mid);fill:none;stroke-width:1.5;flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search-input" placeholder="Search name, email, ID…" oninput="onSearch()" style="background:none;border:none;outline:none;font-size:12.5px;color:var(--a-cream);font-family:'DM Sans',sans-serif;width:100%">
+    </div>
+  </div>
+  <div id="clients-table" style="overflow-x:auto">
+    <div style="padding:40px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>
+  </div>
+  <div class="a-card-header" style="border-top:1px solid var(--a-border);border-bottom:none;padding:12px 20px;" id="pagination-bar"></div>
+</div>
+
+<!-- Client detail modal -->
+<div id="client-modal" class="a-modal-overlay" style="display:none" onclick="if(event.target===this)closeClientModal()">
+  <div class="a-modal">
+    <div class="a-modal-header">
+      <span class="a-modal-title" id="modal-client-name">Client Details</span>
+      <button class="a-modal-close" onclick="closeClientModal()">×</button>
+    </div>
+    <div class="a-modal-body" id="modal-client-body"></div>
+    <div style="display:flex;gap:8px;align-items:center;padding:12px 24px;border-top:1px solid var(--a-border);flex-wrap:wrap">
+      <select id="modal-advisor-select" class="a-form-input" style="flex:1;min-width:170px;padding:8px 12px;font-size:12.5px">
+        <option value="">Assign advisor…</option>
+      </select>
+      <button class="a-btn a-btn-ghost a-btn-sm" onclick="assignAdvisorToClient()">Assign</button>
+      <button class="a-btn a-btn-ghost a-btn-sm" id="modal-suspend-btn" onclick="toggleSuspend()">Suspend</button>
+    </div>
+    <div class="a-modal-footer">
+      <button class="a-btn a-btn-ghost" onclick="closeClientModal()">Close</button>
+      <button class="a-btn a-btn-danger a-btn-sm" id="modal-flag-btn" onclick="flagClient()">Flag Account</button>
+      <button class="a-btn a-btn-primary a-btn-sm" id="modal-kyc-btn" onclick="approveKYC()">Approve KYC</button>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/admin-footer') %>
+<script>
+let currentPage = 1;
+let currentKycFilter = '';
+let currentSearch = '';
+let searchTimer;
+let currentClientId = null;
+
+async function loadClients() {
+  const table = document.getElementById('clients-table');
+  table.innerHTML = '<div style="padding:40px;text-align:center"><div class="a-spinner" style="margin:auto"></div></div>';
+
+  const params = new URLSearchParams({ page: currentPage, limit: 15, sort: '-createdAt' });
+  if (currentKycFilter) params.set('kycStatus', currentKycFilter);
+  if (currentSearch) params.set('search', currentSearch);
+
+  try {
+    const data = await GCG._fetch('/clients?' + params);
+    const { clients = [], total = 0, pages = 1 } = data.data || {};
+
+    document.getElementById('client-count-sub').textContent = `${total} registered clients`;
+
+    // Update "All" count
+    document.getElementById('cnt-all').textContent = total;
+
+    table.innerHTML = clients.length ? `
+      <table class="a-table">
+        <thead><tr><th>Client</th><th>Email</th><th>KYC</th><th>Onboarding</th><th>Service</th><th>Joined</th><th></th></tr></thead>
+        <tbody>${clients.map(c => `<tr>
+          <td><div class="cell-name">${esc(c.firstName)} ${esc(c.lastName)}${c.kycStatus==='flagged'?'<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:var(--a-redDim);border-radius:20px;font-size:10.5px;color:var(--a-red);margin-left:6px">⚑ Flag</span>':''}</div><div class="cell-mono">${esc(c.clientId)}</div></td>
+          <td style="color:var(--a-light)">${esc(c.email)}</td>
+          <td><span class="a-badge ${c.kycStatus}">${c.kycStatus.replace('_',' ')}</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="a-progress" style="width:80px"><div class="a-progress-fill sage" style="width:${(c.onboardingStep-1)/4*100}%"></div></div>
+              <span style="font-size:12px;color:var(--a-mid)">${c.onboardingStep}/5</span>
+            </div>
+          </td>
+          <td style="color:var(--a-light)">${(c.serviceType||'will').replace(/_/g,' ')}</td>
+          <td class="cell-mono">${new Date(c.createdAt).toLocaleDateString('en-NG')}</td>
+          <td><button class="a-btn a-btn-ghost a-btn-sm" onclick="openClientModal('${c._id}')">View</button></td>
+        </tr>`).join('')}</tbody>
+      </table>` : '<div class="a-empty"><div class="a-empty-icon">👤</div><h3>No clients found</h3><p>Try a different filter</p></div>';
+
+    // Pagination
+    const bar = document.getElementById('pagination-bar');
+    if (pages > 1) {
+      bar.innerHTML = `<span style="font-size:12px;color:var(--a-mid)">Page ${currentPage} of ${pages}</span>
+        <div style="display:flex;gap:6px;margin-left:auto">
+          ${currentPage > 1 ? `<button class="a-btn a-btn-ghost a-btn-sm" onclick="changePage(${currentPage-1})">← Prev</button>` : ''}
+          ${currentPage < pages ? `<button class="a-btn a-btn-ghost a-btn-sm" onclick="changePage(${currentPage+1})">Next →</button>` : ''}
+        </div>`;
+    } else bar.innerHTML = '';
+
+  } catch (err) {
+    table.innerHTML = `<div class="a-empty"><p style="color:var(--a-red)">${esc(err.message)}</p></div>`;
+  }
+}
+
+function setFilter(btn, filter) {
+  document.querySelectorAll('.a-filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  currentKycFilter = filter;
+  currentPage = 1;
+  loadClients();
+}
+
+function onSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    currentSearch = document.getElementById('search-input').value.trim();
+    currentPage = 1;
+    loadClients();
+  }, 350);
+}
+
+function changePage(p) { currentPage = p; loadClients(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+async function openClientModal(clientId) {
+  currentClientId = clientId;
+  loadAdvisorOptions(); // fills the assign-advisor dropdown (async)
+  document.getElementById('client-modal').style.display = 'flex';
+  document.getElementById('modal-client-body').innerHTML = '<div style="text-align:center;padding:40px"><div class="a-spinner" style="margin:auto"></div></div>';
+  try {
+    const data = await GCG._fetch('/clients/' + clientId);
+    const c = data.data?.client || data.data?.user;
+    if (!c) throw new Error('Client data not returned by server');
+    const will = data.data?.will;
+    const docs = data.data?.documents || [];
+    const invs = data.data?.invoices || [];
+
+    document.getElementById('modal-client-name').textContent = `${esc(c.firstName||'')} ${esc(c.lastName||'')}`.trim();
+
+    // Sync suspend button + advisor dropdown with actual client state
+    _currentClientSuspended = !!c.isSuspended;
+    const susBtn = document.getElementById('modal-suspend-btn');
+    if (susBtn) susBtn.textContent = _currentClientSuspended ? 'Reactivate' : 'Suspend';
+    loadAdvisorOptions(c.assignedAdvisor?._id || c.assignedAdvisor);
+
+    const fields = [
+      ['Client ID',   c.clientId || '—'],
+      ['Email',       c.email || '—'],
+      ['Phone',       c.phone || '—'],
+      ['Role',        c.role || '—'],
+      ['KYC Status',  `<span class="a-badge ${c.kycStatus||'pending'}">${c.kycStatus||'pending'}</span>`],
+      ['Onboarding',  `Step ${c.onboardingStep||1} of 5`],
+      ['Service',     (c.serviceType||'will').replace(/_/g,' ')],
+      ['Joined',      c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-NG') : '—'],
+    ];
+
+    const willHtml = will
+      ? `<div style="padding:12px;background:var(--a-surface2);border-radius:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+           <span style="font-size:12px;color:var(--a-mid)">Will Status</span>
+           <span class="a-badge ${will.status}">${will.status.replace(/_/g,' ')}</span>
+         </div>`
+      : '';
+
+    const docsHtml = docs.length
+      ? `<div style="padding:12px;background:var(--a-surface2);border-radius:8px;margin-bottom:10px">
+           <div style="font-size:11px;color:var(--a-mid);margin-bottom:6px;text-transform:uppercase;letter-spacing:.1em">Documents (${docs.length})</div>
+           ${docs.slice(0,3).map(d=>`<div style="font-size:12px;color:var(--a-light);padding:3px 0">${esc(d.originalName||d.title)} — <span style="color:var(--a-mid)">${d.status}</span></div>`).join('')}
+           ${docs.length>3?`<div style="font-size:11px;color:var(--a-mid)">+${docs.length-3} more</div>`:''}
+         </div>` : '';
+
+    const addressHtml = c.profile?.address?.city
+      ? `<div style="padding:12px;background:var(--a-surface2);border-radius:8px;font-size:13px;color:var(--a-light)">📍 ${c.profile.address.city}${c.profile.address.state?', '+c.profile.address.state:''}, ${c.profile.address.country||'Nigeria'}</div>`
+      : '';
+
+    document.getElementById('modal-client-body').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        ${fields.map(([l,v]) => `
+          <div style="padding:10px;background:var(--a-surface2);border-radius:8px">
+            <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--a-mid);margin-bottom:4px">${l}</div>
+            <div style="font-size:13px;color:var(--a-cream)">${v}</div>
+          </div>`).join('')}
+      </div>
+      ${willHtml}${docsHtml}${addressHtml}`;
+
+    document.getElementById('modal-kyc-btn').style.display = c.kycStatus !== 'verified' ? '' : 'none';
+  } catch (err) {
+    document.getElementById('modal-client-body').innerHTML = `<p style="color:var(--a-red);padding:12px">${esc(err.message)}</p>`;
+  }
+}
+
+function closeClientModal() { document.getElementById('client-modal').style.display = 'none'; currentClientId = null; }
+
+let _currentClientSuspended = false;
+async function loadAdvisorOptions(currentAdvisorId) {
+  const sel = document.getElementById('modal-advisor-select');
+  if (!sel) return;
+  try {
+    const { data } = await GCG._fetch('/clients/advisors');
+    const advisors = data.advisors || data.users || [];
+    sel.innerHTML = '<option value="">Assign advisor…</option>' + advisors.map(a =>
+      `<option value="${a._id}" ${a._id===currentAdvisorId?'selected':''}>${esc(a.firstName)} ${esc(a.lastName)}</option>`).join('');
+  } catch(e) { sel.innerHTML = '<option value="">Advisors unavailable</option>'; }
+}
+async function assignAdvisorToClient() {
+  const advisorId = document.getElementById('modal-advisor-select').value;
+  if (!advisorId) { showToast('Choose an advisor first'); return; }
+  try {
+    await GCG._fetch('/clients/' + currentClientId + '/advisor', { method:'PATCH', body: JSON.stringify({ advisorId }) });
+    showToast('Advisor assigned ✓'); loadClients();
+  } catch(e) { showToast(e.message); }
+}
+async function toggleSuspend() {
+  const suspend = !_currentClientSuspended;
+  if (!confirm((suspend ? 'Suspend' : 'Reactivate') + ' this account?')) return;
+  try {
+    await GCG._fetch('/clients/' + currentClientId + '/suspend', { method:'PATCH', body: JSON.stringify({ suspend, reason: suspend ? 'Suspended by admin' : 'Reactivated' }) });
+    _currentClientSuspended = suspend;
+    document.getElementById('modal-suspend-btn').textContent = suspend ? 'Reactivate' : 'Suspend';
+    showToast(suspend ? 'Account suspended' : 'Account reactivated');
+    loadClients();
+  } catch(e) { showToast(e.message); }
+}
+
+async function approveKYC() {
+  if (!currentClientId) return;
+  try {
+    await GCG._fetch('/clients/' + currentClientId + '/kyc', { method: 'PATCH', body: JSON.stringify({ action: 'approve' }) });
+    showToast('KYC approved');
+    closeClientModal();
+    loadClients();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function flagClient() {
+  if (!currentClientId) return;
+  try {
+    await GCG._fetch('/clients/' + currentClientId + '/kyc', { method: 'PATCH', body: JSON.stringify({ action: 'flag', reason: 'Flagged by admin' }) });
+    showToast('Account flagged', 'error');
+    closeClientModal();
+    loadClients();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function exportCSV() {
+  showToast('Generating CSV…');
+  try {
+    const data = await GCG._fetch('/clients?limit=500');
+    const clients = data.data?.clients || [];
+    if (!clients.length) { showToast('No clients to export'); return; }
+    const headers = ['Client ID','First Name','Last Name','Email','Phone','KYC Status','Service','Onboarding Step','Created'];
+    const rows = clients.map(c => [
+      c.clientId || '',
+      c.firstName, c.lastName, c.email, c.phone || '',
+      c.kycStatus || 'pending',
+      c.serviceType || '',
+      c.onboardingStep || 1,
+      new Date(c.createdAt).toLocaleDateString('en-GB'),
+    ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `gcg-clients-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV downloaded ✓');
+  } catch(err) { showToast('Export failed: ' + err.message); }
+}
+
+loadClients();
+</script>

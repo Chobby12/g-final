@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= title %> — GCG Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@300;400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/admin.css?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>">
+<script src="/js/api.js?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>"></script>
+<!-- GCG build: <%= typeof buildId !== "undefined" ? buildId : "unknown" %> -->
+<script>console.log("%cGCG ADMIN build: <%= typeof buildId !== 'undefined' ? buildId : 'unknown' %>","color:#7a9b7e;font-weight:600");</script>
+</head>
+<body class="admin-body">
+
+<div class="admin-layout">
+  <!-- ══ SIDEBAR ══ -->
+  <!-- Mobile top bar (hidden on desktop) -->
+  <div class="admin-mobilebar">
+    <button class="admin-hamburger" onclick="toggleAdminSidebar()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <span style="font-weight:600;font-size:14px;color:var(--a-cream,#f4f1e8);">GCG Admin</span>
+  </div>
+  <div class="admin-sidebar-overlay" onclick="toggleAdminSidebar()"></div>
+  <script>
+  function toggleAdminSidebar() {
+    document.querySelector('.admin-sidebar').classList.toggle('open');
+    document.querySelector('.admin-sidebar-overlay').classList.toggle('open');
+  }
+  </script>
+
+  <aside class="admin-sidebar">
+    <div class="admin-logo">
+      <div class="admin-logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 3 6 3 10c0 2.5 1.5 5 3.5 7L12 22l5.5-5C19.5 15 21 12.5 21 10c0-4-3.5-8-9-8z"/></svg>
+      </div>
+      <div>
+        <div class="admin-logo-name">Green Courage</div>
+        <div class="admin-logo-sub">Admin Console</div>
+      </div>
+    </div>
+
+    <div class="admin-access-badge">
+      <div class="admin-access-dot"></div>
+      <span id="admin-role-label">Admin Access</span>
+    </div>
+
+    <nav class="admin-nav">
+      <div class="admin-nav-section">Overview</div>
+      <a href="/admin" class="admin-nav-link <%= activePage==='dashboard' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </a>
+
+      <div class="admin-nav-section">Clients</div>
+      <a href="/admin/clients" class="admin-nav-link <%= activePage==='clients' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Client Management
+        <span class="admin-nav-badge green" id="badge-clients">—</span>
+      </a>
+      <a href="/admin/workflow" class="admin-nav-link <%= activePage==='workflow' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+        Will Workflow
+        <span class="admin-nav-badge amber" id="badge-workflow">—</span>
+      </a>
+
+      <div class="admin-nav-section">Compliance</div>
+      <a href="/admin/kyc" class="admin-nav-link <%= activePage==='kyc' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        KYC / Compliance
+        <span class="admin-nav-badge red" id="badge-kyc">—</span>
+      </a>
+      <a href="/admin/documents" class="admin-nav-link <%= activePage==='documents' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Document Vault
+      </a>
+
+      <div class="admin-nav-section">Commerce</div>
+      <a href="/admin/shop" class="admin-nav-link <%= activePage==='shop' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+        Marketplace
+        <span class="admin-nav-badge amber" id="badge-shop">—</span>
+      </a>
+
+      <div class="admin-nav-section">Finance</div>
+      <a href="/admin/finance" class="admin-nav-link <%= activePage==='finance' ? 'active' : '' %>">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Finance Dashboard
+      </a>
+    </nav>
+
+    <div class="admin-sidebar-footer">
+      <a href="/dashboard" class="admin-sidebar-footer-link">
+        <svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg>
+        Client Portal
+      </a>
+      <a href="/login" onclick="GCG.AuthAPI.logout(); return false;" class="admin-sidebar-footer-link">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </a>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <div class="admin-main-wrap">
+    <!-- Topbar -->
+    <header class="admin-topbar">
+      <div class="admin-topbar-title">
+        <h1><%= title %></h1>
+      </div>
+      <div class="admin-topbar-right">
+        <div id="admin-clock" class="admin-clock"></div>
+        <div class="admin-user-chip">
+          <div class="admin-user-avatar" id="admin-avatar">A</div>
+          <div>
+            <div class="admin-user-name" id="admin-name">Loading…</div>
+            <div class="admin-user-role" id="admin-user-role">Admin</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="admin-content">

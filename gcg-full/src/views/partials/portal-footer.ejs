@@ -1,0 +1,195 @@
+  </main><!-- /.portal-main -->
+</div><!-- /.portal-layout -->
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script src="/js/api.js?v=<%= typeof assetV !== "undefined" ? assetV : "1" %>"></script>
+<script>
+GCG.requireAuth();
+
+// Global toast for portal pages
+let _toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// Mobile sidebar
+function openSidebar() {
+  document.querySelector('.sidebar').classList.add('open');
+  document.getElementById('sidebar-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.querySelector('.sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Cart badge — update on every portal page load
+function _updateCartBadge() {
+  const count = GCG.Cart ? GCG.Cart.count() : 0;
+  const badge = document.getElementById('cart-count-badge');
+  if (badge) {
+    badge.textContent = count;
+    badge.style.display = count > 0 ? '' : 'none';
+  }
+}
+_updateCartBadge();
+// Update badge when cart changes in another tab
+window.addEventListener('storage', e => { if (e.key === 'gcg_cart') _updateCartBadge(); });
+</script>
+<!-- ── Notification bell panel (injected into every portal page) ── -->
+<div id="notif-bell-wrap" style="position:fixed;bottom:24px;right:24px;z-index:800;">
+  <!-- Bell button -->
+  <button id="notif-bell-btn"
+    onclick="toggleNotifPanel()"
+    style="width:48px;height:48px;border-radius:50%;background:var(--forest);border:none;
+           cursor:pointer;display:flex;align-items:center;justify-content:center;
+           box-shadow:0 4px 16px rgba(0,0,0,.18);position:relative;transition:transform .2s;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </svg>
+    <span id="notif-count-badge"
+      style="display:none;position:absolute;top:6px;right:6px;width:18px;height:18px;
+             background:#e53e3e;border-radius:50%;font-size:10px;font-weight:700;
+             color:white;align-items:center;justify-content:center;border:2px solid white;">0</span>
+  </button>
+
+  <!-- Panel -->
+  <div id="notif-panel"
+    style="display:none;position:absolute;bottom:58px;right:0;width:340px;max-height:480px;
+           background:white;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.18);
+           overflow:hidden;flex-direction:column;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:14px 18px;border-bottom:1px solid var(--border);">
+      <strong style="font-size:14px;color:var(--deep)">Notifications</strong>
+      <button onclick="markAllRead()"
+        style="background:none;border:none;font-size:12px;color:var(--sage);cursor:pointer;font-weight:500;">
+        Mark all read
+      </button>
+    </div>
+    <div id="notif-list" style="overflow-y:auto;max-height:380px;"></div>
+  </div>
+</div>
+
+<!-- Click outside to close -->
+<script>
+document.addEventListener('click', e => {
+  const wrap = document.getElementById('notif-bell-wrap');
+  if(wrap && !wrap.contains(e.target)) {
+    const panel = document.getElementById('notif-panel');
+    if(panel) panel.style.display = 'none';
+  }
+});
+
+let _notifData = [];
+let _notifOpen = false;
+
+function toggleNotifPanel() {
+  const panel = document.getElementById('notif-panel');
+  _notifOpen = !_notifOpen;
+  panel.style.display = _notifOpen ? 'flex' : 'none';
+  if(_notifOpen) loadNotifications();
+}
+
+async function loadNotifications() {
+  const list = document.getElementById('notif-list');
+  list.innerHTML = '<div style="padding:28px;text-align:center;color:var(--light);font-size:13px">Loading…</div>';
+  try {
+    const res = await GCG.NotificationAPI.list();
+    _notifData = res.data?.notifications || [];
+    renderNotifications(_notifData);
+    updateBadge(res.data?.unreadCount || 0);
+  } catch(e) {
+    list.innerHTML = '<div style="padding:24px;text-align:center;color:var(--light);font-size:13px">Could not load notifications.</div>';
+  }
+}
+
+function renderNotifications(notifs) {
+  const list = document.getElementById('notif-list');
+  if(!notifs.length) {
+    list.innerHTML = '<div style="padding:40px 24px;text-align:center"><div style="font-size:36px;margin-bottom:10px">🔔</div><div style="font-size:13.5px;color:var(--light)">You have no notifications yet.</div></div>';
+    return;
+  }
+  const icons = {
+    will_status:'📋', document_reviewed:'📄', invoice_created:'🧾',
+    order_status:'📦', payment_confirmed:'✅', kyc_approved:'✅',
+    kyc_flagged:'⚠️', advisor_assigned:'👤', general:'💬',
+  };
+  list.innerHTML = notifs.map(n => {
+    const ago = timeAgo(new Date(n.createdAt));
+    const icon = icons[n.type] || '🔔';
+    const unreadBg = n.isRead ? '' : 'background:#f8fdf8;';
+    const unreadDot = n.isRead ? '' : '<span style="width:7px;height:7px;background:var(--sage);border-radius:50%;flex-shrink:0;margin-top:6px;"></span>';
+    return `<div onclick="openNotif('${n._id}','${(n.link||'').replace(/'/g,'')}',this)"
+      style="display:flex;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;${unreadBg}">
+      <div style="font-size:22px;flex-shrink:0;line-height:1.2">${icon}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:var(--deep);margin-bottom:3px">${n.title}</div>
+        <div style="font-size:12.5px;color:var(--light);line-height:1.5;margin-bottom:4px">${n.body}</div>
+        <div style="font-size:11px;color:var(--mid)">${ago}</div>
+      </div>
+      ${unreadDot}
+    </div>`;
+  }).join('');
+}
+
+async function openNotif(id, link, el) {
+  // Mark as read
+  try { await GCG.NotificationAPI.markRead(id); } catch(e){}
+  el.style.background = '';
+  const dot = el.querySelector('span[style*="var(--sage)"]');
+  if(dot) dot.remove();
+  // Update badge
+  const unread = document.querySelectorAll('#notif-list [style*="background:#f8fdf8"]').length;
+  updateBadge(Math.max(0, unread - 1));
+  // Navigate
+  if(link && link !== 'undefined') { window.location.href = link; }
+}
+
+async function markAllRead() {
+  try {
+    await GCG.NotificationAPI.readAll();
+    updateBadge(0);
+    const res = await GCG.NotificationAPI.list();
+    renderNotifications(res.data?.notifications || []);
+  } catch(e) {}
+}
+
+function updateBadge(count) {
+  const badge = document.getElementById('notif-count-badge');
+  if(!badge) return;
+  badge.textContent = count > 99 ? '99+' : count;
+  badge.style.display = count > 0 ? 'flex' : 'none';
+}
+
+function timeAgo(date) {
+  const diff = Math.floor((Date.now() - date) / 1000);
+  if(diff < 60)   return 'Just now';
+  if(diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if(diff < 86400)return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+// Poll unread count every 60 seconds
+async function pollNotifCount() {
+  try {
+    const res = await GCG.NotificationAPI.count();
+    updateBadge(res.data?.unreadCount || 0);
+  } catch(e){}
+}
+
+// Initial poll + interval
+if(typeof GCG !== 'undefined' && GCG.NotificationAPI) {
+  setTimeout(pollNotifCount, 2000);
+  setInterval(pollNotifCount, 60000);
+}
+</script>
